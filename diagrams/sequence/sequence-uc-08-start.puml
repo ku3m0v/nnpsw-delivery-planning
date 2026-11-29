@@ -1,0 +1,60 @@
+@startuml
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+title SEQ-04 - Zahájení jízdy s kontrolou STK\nUC-08 - online a offline
+skinparam shadowing false
+hide footbox
+actor "Řidič" as D
+participant "Mobilní\naplikace" as A
+participant "Koordinace\nudálostí jízdy" as K
+participant "j : Jízda" as J
+participant "v : Vozidlo" as V
+D -> A: zahájitJízdu(jízdaID)
+activate A
+alt online
+  A -> K: získatAktuálníPodkladyProZahájení(jízdaID)
+  K -> J: ověřit řidiče a získat přiřazení,\nstav a plánovaný návrat
+  J --> K: vlastní jízda, vozidlo, stav, návrat
+  K -> V: získatPlatnostSTK()
+  V --> K: datum platnosti STK
+  K --> A: aktuální podklady a čas načtení
+else offline
+  A -> A: načíst STK a celý interval jízdy\nuložené v UC-07
+end
+group Kontrola před zahájením
+  A -> A: ověřit STK pro okamžik zahájení\naž do plánovaného návratu
+end
+alt STK nevyhovuje nebo platnost nelze ověřit
+  A --> D: zahájení blokováno; zobrazit důvod
+else STK pokrývá celou dobu jízdy
+  A -> A: vytvořit událostID a čas zahájení;\nbezpečně uchovat požadavek
+  alt offline nebo ztráta odpovědi
+    A --> D: uloženo lokálně; čeká na synchronizaci
+    ... obnovení připojení ...
+    A ->> K: synchronizovat(událostID, jízdaID,\nzahájení, časUdálosti)
+  else online
+    A -> K: přijmoutUdálost(událostID, jízdaID,\nzahájení, časUdálosti)
+  end
+  K -> J: ověřit řidiče, stav a přijatá ID
+  J --> K: přiřazení, stav, historie, plánovaný návrat
+  alt ID již přijato
+    K ->> A: vrátit původní výsledek bez duplicity
+  else nová událost
+    K -> V: získatPlatnostSTK()
+    V --> K: evidovaná platnost STK
+    K -> K: ověřit STK pro čas události až do návratu;\nověřit aktuální přiřazení a přechod
+    alt podmínky vyhovují
+      create participant "u : UdálostJízdy" as U
+      K -->> U: «create»(událostID, zahájení, časUdálosti)
+      K -> J: zaznamenat událost a stav Na cestě
+      K ->> A: přijato; aktuální stav
+    else podmínky nevyhovují
+      K ->> A: odmítnuto; důvod a dohledatelný konflikt
+    end
+  end
+  A -> A: označit potvrzení nebo uchovat konflikt;\nnepotvrzený požadavek neztratit
+  A --> D: zpřístupnit výsledek
+end
+deactivate A
+@enduml

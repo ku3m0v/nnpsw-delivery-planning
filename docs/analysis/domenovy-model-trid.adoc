@@ -4,8 +4,8 @@
 :toc-title: Obsah
 :toclevels: 2
 :sectnums:
-:revnumber: 1.0
-:revdate: 2026-11-05
+:revnumber: 2.0
+:revdate: 2026-11-29
 
 == Účel a rozsah
 
@@ -15,9 +15,9 @@ Zákaznické objednávky a doručovací adresy pocházejí z existujícího inte
 
 == Diagram tříd
 
-Zdroj diagramu: link:../../diagrams/class/domain-class-model.puml[domain-class-model.puml].
+Zdroj diagramu: link:../../diagrams/class/domain-class-model-v2.puml[domain-class-model-v2.puml].
 
-image::../../out/diagrams/class/domain-class-model/domain-class-model.svg[Doménový model tříd plánování dodávek,align="center"]
+image::../../out/diagrams/class/domain-class-model-v2.svg[Doménový model tříd plánování dodávek,align="center"]
 
 == Doménové třídy
 
@@ -38,8 +38,8 @@ image::../../out/diagrams/class/domain-class-model/domain-class-model.svg[Domén
 |Vyjadřuje plánované doručení objednávek a propojuje je s realizovanými jízdami.
 
 |*Jízda*
-|ID, stav
-|Eviduje konkrétní jízdu, přiřazeného řidiče, vozidlo a přepravovaný náklad; uchovává vazbu na historii událostí.
+|ID, stav, plánované zahájení, plánovaný návrat
+|Eviduje konkrétní jízdu, přiřazeného řidiče, vozidlo a náklad, celou plánovanou dobu včetně návratu pro kontrolu STK a vazbu na historii událostí.
 
 |*Vozidlo*
 |ID, typ, nosnost, objem nákladového prostoru, rozměry ložné plochy, platnost STK
@@ -56,6 +56,10 @@ image::../../out/diagrams/class/domain-class-model/domain-class-model.svg[Domén
 |*UdálostJízdy*
 |ID, typ, čas události
 |Zachycuje úkony a průběh jízdy, uchovává historii a umožňuje jednoznačně identifikovat synchronizované události.
+
+|*UpozorněníSTK*
+|ID, datum platnosti STK ve zprávě, e-mail příjemce, stav a čas odeslání
+|Zachycuje obsah a výsledek upozornění pro vozidlo a podklady pro kontrolu nežádoucího opakování. Nejde o servisní úkon ani schvalování.
 |===
 
 == Vztahy a násobnosti
@@ -95,6 +99,10 @@ image::../../out/diagrams/class/domain-class-model/domain-class-model.svg[Domén
 |Jízda – UdálostJízdy
 |+1 : 0..*+
 |Každá událost patří jedné jízdě; jízda uchovává historii zaznamenaných událostí.
+
+|Vozidlo – UpozorněníSTK
+|+1 : 0..*+
+|Jedno upozornění se týká právě jednoho vozidla. Vozidlo může mít více upozornění v čase; jejich odesílání respektuje určené pravidlo opakování.
 |===
 
 == Pravidla konzistence
@@ -113,6 +121,15 @@ image::../../out/diagrams/class/domain-class-model/domain-class-model.svg[Domén
 * Dvě platné rezervace stejného vozidla se nesmějí časově překrývat ani při souběžném ukládání (FP-06, FP-07).
 * Vozidlo obsahuje přepravní parametry a datum platnosti STK (FP-01, FP-02, FP-24).
 
+=== Platnost STK
+
+* Celá plánovaná doba Jízdy je oddělena od intervalu RezervaceVozidla a zahrnuje návrat.
+* Automatický plánovač vozidlo s nevyhovující STK vyřadí (FP-40).
+* Ruční změna majitele zobrazí varování STK a umožní uložení, pokud ostatní podmínky vyhovují (FP-41, D-CR01-01).
+* Mobilní aplikace při nevyhovující STK zablokuje zahájení před vznikem události. Nevyhovující STK sama jízdu neruší ani nevytváří nový stav (FP-42).
+* Offline kontrola vychází z podkladů UC-07, po připojení následuje kontrola serveru. Rozhodující je čas úkonu a plánovaný návrat.
+* Preventivní e-mail a evidence jeho odeslání používají UpozorněníSTK. Konkrétní příjemce, předstih a opakování jsou parametry O-13 (FP-43).
+
 === Jízdy a události
 
 * Automatické plánování vytváří jízdy a přiřazuje řidiče. Ruční změny plánu provádí pouze majitel (FP-30 až FP-32).
@@ -129,26 +146,30 @@ image::../../out/diagrams/class/domain-class-model/domain-class-model.svg[Domén
 |Případ užití |Průběh |Dotčené třídy
 
 |UC-01 – Naplánovat dodávky objednávek
-|Systém načte objednávky, rozčlení přepravovaný náklad, sestaví jízdy, přiřadí řidiče a vozidla a vytvoří rezervace při dodržení kapacitních a časových omezení.
+|Systém načte objednávky, rozčlení přepravovaný náklad, sestaví jízdy, přiřadí řidiče a vozidla a vytvoří rezervace při dodržení kapacitních a časových omezení a platnosti STK po celou dobu jízdy.
 |Objednávka, PřepravovanáČást, Dodávka, Jízda, Vozidlo, RezervaceVozidla, Uživatel
 
 |UC-02 – Upravit plán dodávek
-|Majitel upraví plánované přiřazení. Systém opět ověří dostupnost a kapacitu vozidla a nepřípustnou změnu odmítne.
+|Majitel upraví plánované přiřazení. Systém ověří dostupnost, kapacitu a STK. Nevyhovující STK vyvolá varování, ostatní nepřípustné podmínky uložení blokují.
 |Dodávka, Jízda, Vozidlo, RezervaceVozidla, PřepravovanáČást
 
 |UC-07 – Zobrazit přidělené jízdy
-|Řidič zobrazí své přidělené jízdy a doručovací údaje zdrojových objednávek a jejich částí.
+|Řidič zobrazí vlastní jízdy a doručovací údaje. Telefon uloží také STK a plánovaný návrat pro offline kontrolu zahájení.
 |Uživatel, Jízda, Objednávka, PřepravovanáČást
 
 |UC-08 – Zaznamenat stav jízdy
-|Řidič zaznamená událost online nebo offline. Po přijetí systém událost vyhodnotí, zaznamená bez duplicit a zachová historii.
-|Uživatel, Jízda, UdálostJízdy
+|Před zahájením telefon ověří STK, případně je zablokuje. Přípustné události se přijmou bez duplicit se zachováním historie.
+|Uživatel, Jízda, Vozidlo, UdálostJízdy
+
+|UC-18 – Upozornit na konec platnosti STK
+|Systém vyhodnotí blížící se konec STK, odešle e-mail a zaznamená výsledek.
+|Vozidlo, UpozorněníSTK
 |===
 
 == Související dokumentace
 
 * link:zadani.adoc[Zadání systému]
-* link:katalog-pozadavku-v0.1.adoc[Katalog požadavků]
-* link:slovnik-pojmu.adoc[Slovník pojmů]
+* link:katalog-pozadavku-v0.2.adoc[Katalog požadavků]
+* link:slovnik-pojmu-v0.2.adoc[Slovník pojmů]
 * link:use-case-model.adoc[Model případů užití]
 * link:specifikace-pripadu-uziti.adoc[Specifikace procesů]

@@ -1,0 +1,60 @@
+@startuml
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+!pragma useVerticalIf on
+title UC-08 - Zaznamenat stav jízdy\nKontrola STK před zahájením
+skinparam shadowing false
+|Řidič|
+start
+:Otevřít vlastní jízdu a zvolit událost;
+|Mobilní aplikace|
+if (Událost je zahájení jízdy?) then (ano)
+  if (Je dostupné připojení?) then (ano)
+    :Vyžádat aktuální přiřazení, STK\na plánovaný konec včetně návratu;
+    |Systém|
+    :Ověřit přístup k vlastní jízdě\na vrátit aktuální podklady;
+    |Mobilní aplikace|
+  else (ne)
+    :Načíst dříve uloženou STK\na celý plánovaný interval z UC-07;
+  endif
+  :Ověřit STK od okamžiku zahájení\naž do plánovaného návratu;
+  if (Lze doložit platnost STK po celou jízdu?) then (ano)
+  else (ne)
+    :Zablokovat zahájení a zobrazit důvod;\nnevytvořit událost zahájení;
+    stop
+  endif
+else (ne)
+  :Pokračovat s jinou událostí bez kontroly zahájení;
+endif
+:Vytvořit událost s jedinečným ID\na časem skutečného úkonu;
+:Bezpečně uchovat požadavek lokálně;
+if (Je dostupné připojení?) then (ano)
+  :Odeslat událost;
+else (ne)
+  :Uložit do odolné lokální fronty;\nzobrazit "Čeká na synchronizaci";
+  :Po obnovení spojení automaticky\nodeslat událost se stejným ID;
+endif
+|Systém|
+:Ověřit řidiče, vlastníka jízdy\na povolený přechod;
+if (ID události už bylo přijato?) then (ano)
+  :Vrátit původní výsledek bez duplicity;
+else (ne)
+  if (Událost je zahájení?) then (ano)
+    :Ověřit evidovanou STK pro čas úkonu\na plánovaný konec celé jízdy;
+  endif
+  if (Událost i případná kontrola STK vyhovují?) then (ano)
+    :Zapsat událost právě jednou;\naktualizovat stav a zachovat historii;
+    :Potvrdit přijetí;
+  else (ne)
+    :Odmítnout změnu a vrátit důvod;\nzachovat stav a dohledatelný konflikt;
+  endif
+endif
+|Mobilní aplikace|
+if (Přijetí potvrzeno?) then (ano)
+  :Označit událost jako synchronizovanou;\nzobrazit aktuální stav;
+else (ne)
+  :Uchovat výsledek odmítnutí nebo\nnepotvrzenou událost; upozornit řidiče;
+endif
+stop
+@enduml

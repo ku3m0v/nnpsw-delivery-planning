@@ -1,0 +1,33 @@
+@startuml
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+!pragma useVerticalIf on
+title UC-18 - Upozornit na konec platnosti STK\nAutomatické e-mailové upozornění
+skinparam shadowing false
+|Systém|
+start
+:Spustit pravidelné vyhodnocení STK;
+:Načíst určeného příjemce, předstih\na pravidlo opakování;
+:Vybrat vozidla s blížícím se koncem STK;
+while (Zbývá vozidlo k vyhodnocení?) is (ano)
+  :Vybrat další vozidlo;
+  if (Je podle parametrů čas na upozornění\na nejde o duplicitní odeslání?) then (ano)
+    :Připravit e-mail s identifikací vozidla\na datem platnosti STK;
+    :Založit upozornění STK;
+    |E-mailová služba|
+    :Převzít požadavek na odeslání;
+    if (Služba potvrdila odeslání?) then (ano)
+      |Systém|
+      :Zaznamenat odeslání a jeho čas;
+    else (ne)
+      |Systém|
+      :Zaznamenat chybu odeslání;
+    endif
+  else (ne)
+    :Neposílat duplicitní nebo předčasný e-mail;
+  endif
+endwhile (ne)
+:Ukončit vyhodnocení;\nzachovat plán a přiřazení vozidel;
+stop
+@enduml

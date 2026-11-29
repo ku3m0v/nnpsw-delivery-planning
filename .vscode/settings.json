@@ -1,0 +1,8 @@
+{
+  "plantuml.exportSubFolder": false,
+  "plantuml.exportFormat": "svg",
+  "plantuml.exportOutDir": "out",
+  "plantuml.diagramsRoot": "",
+  "plantuml.exportIncludeFolderHeirarchy": true,
+  "plantuml.exportMapFile": false
+}

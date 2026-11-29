@@ -5,7 +5,7 @@
 :toclevels: 2
 :sectnums:
 :revnumber: 0.2
-:revdate: 2026-11-26
+:revdate: 2026-11-29
 :repo: https://github.com/ku3m0v/nnpsw-delivery-planning
 :commit: 57b76690ad5a69c4310a4e22ddd12c6492c8fb6f
 :zadani: {repo}/blob/{commit}/docs/analysis/zadani.adoc
@@ -19,6 +19,7 @@ Obsahuje *43 funkčních a 7 nefunkčních požadavků*.
 Všechny záznamy mají společný stav *Návrh k validaci*.
 Doplněná rozhodnutí jsou evidována jako zdroje U01 až U10 a změnový požadavek <<CR-01>>; jejich zapracování neznamená schválení celého katalogu ani navržených priorit.
 Identifikátory FP-01 až FP-39 a NFP-01 až NFP-07 byly zachovány, nové požadavky ze změny CR-01 mají navazující čísla FP-40 až FP-43.
+Upřesnění <<D-CR01-01>> ze dne 29. 11. 2026 uzavírá otázku uložení ruční změny při nevyhovující STK: po zobrazení varování lze plán uložit, pokud vyhoví ostatním podmínkám. Toto dílčí rozhodnutí nemění stav validace ostatních požadavků.
 
 Výchozí revize repozitáře `{commit}` obsahuje analytickou dokumentaci a ukázkové diagramy, nikoliv implementaci aplikace nebo automatizované testy.
 Kontrola v tomto dokumentu se týká konzistence specifikace. Akceptační kritéria jsou podkladem pro budoucí ověření aplikace.
@@ -133,6 +134,13 @@ Pokud zpřesňuje původní zadání, aktuální katalog používá toto zpřesn
 |Zdroj |Zapracovaný obsah
 |[[CR-01]]CR-01 |Rozšíření práce s platností STK na základě změny zadání a následného upřesnění se zadavatelem: (1) automatické plánování nevybírá vozidlo s neplatnou STK v termínu jízdy, (2) ruční úprava plánu provede validaci a zobrazí varování při neplatné STK v termínu jízdy, (3) řidič nemůže v mobilní aplikaci zahájit jízdu při neplatné STK nebo pokud STK vyprší v průběhu termínu jízdy, (4) systém odesílá e-mailové upozornění na blížící se konec platnosti STK vozidla.
 |===
+
+=== Upřesnění ruční změny plánu dne 29. 11. 2026
+
+[[D-CR01-01]]
+*D-CR01-01:* Při nevyhovující STK systém zobrazí majiteli varování a umožní uložit ruční změnu plánu, pokud vyhovují ostatní podmínky. Zahájení jízdy řidičem zůstává blokováno podle FP-42.
+
+*Zdroj rozhodnutí:* Výslovné upřesnění vedoucího týmu při zapracování CR-01 dne 29. 11. 2026, navazující na jím sdělený rozsah dohody se zadavatelem. Upřesnění nevyžaduje další potvrzení tohoto pravidla a nepředstavuje schválení celého katalogu.
 
 == Přehled katalogu
 
@@ -661,7 +669,7 @@ Záznam vlastních událostí řidičem podle <<FP-13>> až <<FP-19>> zůstává
 
 *Priorita:* P1.
 
-*Požadavek:* Při automatickém plánování dodávek podle <<FP-30>> nesmí systém vybrat ani přiřadit vozidlo, jehož STK je v plánovaném termínu jízdy neplatná nebo by v průběhu tohoto termínu pozbyla platnosti.
+*Požadavek:* Při automatickém plánování dodávek podle <<FP-30>> nesmí systém vybrat ani přiřadit vozidlo, jehož STK není platná po celou plánovanou dobu jízdy včetně návratu.
 
 *Akceptační kritérium AK-FP-40:* Pro zkušební jízdu plánovanou na 15.11.2026 systém při automatickém plánování nezvolí vozidlo s platností STK do 14.11.2026 ani vozidlo s platností STK končící v průběhu intervalu jízdy, i když vozidlo vyhovuje časově i kapacitně. Pokud není k dispozici žádné jiné vhodné vozidlo s platnou STK, objednávka zůstane nenaplánována s uvedením důvodu.
 
@@ -672,18 +680,18 @@ Záznam vlastních událostí řidičem podle <<FP-13>> až <<FP-19>> zůstává
 
 *Priorita:* P1.
 
-*Požadavek:* Při ruční úpravě plánu dodávek majitelem podle <<FP-32>> musí systém ověřit platnost STK vybraného vozidla vzhledem k plánovanému termínu jízdy a zobrazit varování, pokud STK není platná nebo v průběhu termínu jízdy přestane být platná.
+*Požadavek:* Při ruční úpravě plánu dodávek majitelem podle <<FP-32>> musí systém ověřit platnost STK vybraného vozidla vzhledem k celé plánované době jízdy včetně návratu a zobrazit varování, pokud STK není platná nebo v průběhu této doby přestane být platná. Po zobrazení varování smí majitel změnu uložit, pokud jsou splněny ostatní podmínky, zejména dostupnost, kapacita a oprávnění. Samotná nevyhovující STK uložení ruční změny neblokuje; zahájení jízdy se nadále řídí <<FP-42>>.
 
-*Akceptační kritérium AK-FP-41:* Majitel při ruční úpravě jízdy plánované na 15.11.2026 vybere vozidlo s platností STK do 14.11.2026 (nebo končící během jízdy). Systém při validaci zobrazí varování o neplatné STK v termínu jízdy. Podmínky případného potvrzení varování nebo zablokování uložení zůstávají v O-13.
+*Akceptační kritérium AK-FP-41:* Majitel při ruční úpravě jízdy plánované na 15.11.2026 vybere vozidlo s platností STK do 14.11.2026 (nebo končící během jízdy). Systém při validaci zobrazí varování o neplatné STK v celé době jízdy. Pokud ostatní podmínky vyhovují, majitel změnu uloží a upravený plán zůstane dohledatelný. Řidič přesto nesmí takovou jízdu zahájit podle <<FP-42>>. Překročená kapacita nebo kolize rezervace nadále uložení blokují.
 
-*Zdroj:* <<CR-01>>, ve vazbě na <<FP-24>> a <<FP-32>>.
+*Zdroj:* <<CR-01>>, <<D-CR01-01>>, ve vazbě na <<FP-24>> a <<FP-32>>.
 
 [[FP-42]]
 === FP-42 — Blokování zahájení jízdy při neplatné STK
 
 *Priorita:* P2.
 
-*Požadavek:* Mobilní aplikace musí řidiči zablokovat zahájení přidělené jízdy podle <<FP-13>>, pokud je STK přiřazeného vozidla v okamžiku zahájení neplatná nebo přestane být platná v průběhu plánovaného termínu jízdy.
+*Požadavek:* Mobilní aplikace musí řidiči zablokovat zahájení přidělené jízdy podle <<FP-13>>, pokud je STK přiřazeného vozidla v okamžiku zahájení neplatná nebo přestane být platná před plánovaným koncem celé jízdy včetně návratu.
 
 *Akceptační kritérium AK-FP-42:* Řidič se v mobilní aplikaci pokusí zahájit jízdu u vozidla s již prošlou STK nebo s STK končící před plánovaným koncem jízdy. Aplikace úkon zablokuje, nezmění stav jízdy na zahájený a zobrazí důvod blokování. Pravidlo musí fungovat i v offline režimu podle <<FP-20>> na základě dříve načteného termínu platnosti STK vozidla.
 
@@ -808,7 +816,7 @@ Stav „Částečně upřesněno“ znamená, že uvedené rozhodnutí již bylo
 |O-10 |Částečně upřesněno |Web a osobní telefony řidičů s iOS a Androidem. |Verze prohlížečů a mobilních systémů, zařízení, kanál oznámení, souběžnost uživatelů, profil zátěže a odezvy. Viz FP-38, NFP-01, NFP-06, NFP-07.
 |O-11 |Otevřeno |Původním jádrem první etapy je plánování dodávek. |Přesný obsah první etapy včetně automatizace a zařazení zbývajících funkcí do etap. Odpověď na platformy toto nerozhodla.
 |O-12 |Otevřeno |Automatické plánování dodávek a automatické přidělování řidičů. |Spouštění, vstupy a pravidla výběru; cíle plánování, postup při nenalezení přípustného plánu a zdroj seznamu řidičů. Nepřidávat nepodloženou optimalizaci tras ani rezervace řidičů. Viz FP-30, FP-31.
-|O-13 |Otevřeno |Pravidla kontroly STK při plánování, zahájení jízdy a e-mailové upozornění (CR-01). |Kolik dní před vypršením STK se odesílá e-mailové upozornění a komu (Majitel / Pověřený uživatel evidence); zda může majitel při ruční změně plánu varování potvrdit a plán uložit, nebo zda je uložení také blokováno; jak se postupuje u vozidel bez zadaného data STK. Viz FP-40 až FP-43.
+|O-13 |Částečně upřesněno |Kontroly STK a e-mailová upozornění podle CR-01. Rozhodnutí D-CR01-01: po zobrazení varování smí majitel ruční změnu plánu uložit, pokud ostatní podmínky vyhovují; řidiči zůstává zahájení nevyhovující jízdy blokováno. |Předstih e-mailu, jeho příjemce a pravidla opakování; postup při chybějícím datu STK. Pravidlo uložení po varování je vyřešeno. Viz FP-40 až FP-43.
 |===
 
 == Kontrola souladu a pokrytí

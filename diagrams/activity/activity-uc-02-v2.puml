@@ -1,0 +1,39 @@
+@startuml
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+!pragma useVerticalIf on
+title UC-02 - Upravit plán dodávek\nRuční uložení s varováním STK
+skinparam shadowing false
+|Majitel|
+start
+:Vybrat plánovanou jízdu;
+|Systém|
+:Zobrazit vozidlo, řidiče, náklad\na plánovaný interval celé jízdy;
+|Majitel|
+:Změnit termín, vozidlo nebo náklad;
+:Požádat o uložení;
+|Systém|
+if (Oprávněný majitel, aktuální verze\na dosud nezahájená jízda?) then (ano)
+  :Ověřit dostupnost (UC-03),\nkapacitu (UC-04) a vazby objednávek;
+  if (Ostatní podmínky vyhovují?) then (ano)
+    :Ověřit STK vybraného vozidla\npo celou dobu jízdy včetně návratu (UC-17);
+    if (STK pokrývá celou jízdu?) then (ano)
+    else (ne)
+      :Zobrazit varování o nevyhovující STK\ns termínem jízdy a platností STK;
+    endif
+    :Znovu ověřit verzi, kapacitu\na rezervace při uložení;
+    if (Nevznikla kolize ani jiná nepřípustná změna?) then (ano)
+      :Atomicky uložit změnu plánu\na rezervací; zapsat audit;
+      :Zpřístupnit aktualizovaný plán;
+    else (ne)
+      :Odmítnout uložení;\nzachovat původní plán a sdělit důvod;
+    endif
+  else (ne)
+    :Odmítnout uložení kvůli kapacitě,\nkolizi nebo neplatným vazbám;
+  endif
+else (ne)
+  :Odmítnout neoprávněnou, zastaralou\nnebo již zahájenou úpravu;
+endif
+stop
+@enduml

@@ -5,11 +5,11 @@ Oleksandr Mytro
 :toc-title: Obsah
 :toclevels: 2
 :sectnums:
-:revnumber: 0.3
-:revdate: 2026-10-29
+:revnumber: 0.4
+:revdate: 2026-11-29
 :source-highlighter: highlight.js
 :repo: https://github.com/ku3m0v/nnpsw-delivery-planning
-:baseline: 84233eaf35a0d2e4d46027b2a7e392191e2d8d4c
+:baseline: 68f0caa9011981b60587f84855e0364c16c9f890
 
 == Aktéři a důvod interakce
 
@@ -20,12 +20,12 @@ Oleksandr Mytro
 |A-01
 |Majitel
 |Ve webové aplikaci získává přehled o dodávkách a využití vozidel. Je příjemcem automaticky vytvořeného plánu a jako jediný smí plán ručně upravovat.
-|FP-04, FP-09, FP-10, FP-30, FP-32; O-12.
+|FP-04, FP-09, FP-10, FP-30, FP-32, FP-41; O-12.
 
 |A-02
 |Řidič
 |V mobilní aplikaci zjišťuje přidělené jízdy a doručovací údaje, zaznamenává průběh jízdy, nehody a poškození. Dostává oznámení navržené změny stavu a tuto změnu potvrzuje. Vymezené úkony provádí i offline.
-|FP-11 až FP-21, FP-28, FP-38, FP-39; NFP-02, NFP-04, NFP-07.
+|FP-11 až FP-21, FP-28, FP-38, FP-39, FP-42; NFP-02, NFP-04, NFP-07.
 
 |A-03
 |Dělník
@@ -51,6 +51,16 @@ Oleksandr Mytro
 |Pověřený uživatel evidence
 |Zachycuje oprávněného zaměstnance, který eviduje vozidla, přepravní parametry a platnost STK. Model nezavádí nový povinný typ účtu.
 |FP-01, FP-02, FP-24; O-01.
+
+|A-08
+|Příjemce upozornění STK
+|Získá e-mail s identifikací vozidla a blížícím se koncem STK. Konkrétní obsazení role a adresa jsou parametry O-13, nejde o nový povinný typ účtu.
+|FP-43.
+
+|A-09
+|E-mailová služba
+|Přebírá automatická upozornění a vrací výsledek odeslání.
+|FP-43.
 |===
 
 == Hranice a rozsah Systému
@@ -64,7 +74,7 @@ Oleksandr Mytro
 * Přiřazení vozidel, rezervace od naložení do vyložení, kontrola časové dostupnosti, prevence konfliktů a posouzení kapacity (včetně blokování překročení).
 * Přehled dodávek, využití vozidel a přidělených jízd podle oprávnění.
 * Záznam stavů jízdy, potvrzování navržené změny řidičem, nehody a poškození (offline práce a automatická synchronizace).
-* Evidence vozidel, jejich přepravních parametrů a termínů STK, uchování historie a souvisejících logů.
+* Evidence vozidel, parametrů a STK. Kontrola STK pro celou jízdu včetně návratu při automatickém plánování, ruční změně a zahájení, preventivní e-mail a uchování historie.
 * Vlastní uživatelská nastavení a přijetí i předání hlášení podpoře.
 
 === Vně hranice a mimo rozsah
@@ -87,14 +97,14 @@ Oleksandr Mytro
 |[[UC-01]]UC-01
 |Naplánovat dodávky objednávek
 |Systém
-|Pro přípustné vstupy vznikne automaticky plán dodávek s vozidly, termíny a přidělenými řidiči
-|FP-04, FP-05, FP-30, FP-31, FP-33 až FP-35; vložené UC-03, UC-04, UC-16
+|Vznikne automatický plán s vhodnými vozidly, termíny a řidiči. Vozidlo se STK nepokrývající celou jízdu včetně návratu se vyřadí
+|FP-04, FP-05, FP-30, FP-31, FP-33 až FP-35, FP-40; vložené UC-03, UC-04, UC-16, UC-17
 
 |[[UC-02]]UC-02
 |Upravit plán dodávek
 |Majitel
-|Ruční změna plánu, případné změny přiřazeného vozidla, termínu nebo zařazení objednávek či jejich částí
-|FP-04, FP-05, FP-32 až FP-35; vložené UC-03 a UC-04; NFP-03
+|Majitel změní plán. Nevyhovující STK vyvolá varování, ale umožňuje uložení, pokud ostatní podmínky vyhovují
+|FP-04, FP-05, FP-32 až FP-35, FP-41; vložené UC-03, UC-04 a UC-17; NFP-03
 
 |[[UC-03]]UC-03
 |Ověřit dostupnost vozidla
@@ -123,14 +133,14 @@ Oleksandr Mytro
 |[[UC-07]]UC-07
 |Zobrazení přidělené jízdy
 |Řidič
-|Řidič získá seznam vlastních přidělených jízd i jejich základní doručovací údaje, včetně adres příslušných objednávek
-|FP-11, FP-12; NFP-02
+|Řidič získá vlastní jízdy, doručovací údaje a pro offline kontrolu také STK a celý plánovaný interval včetně návratu
+|FP-11, FP-12, FP-42; NFP-02
 
 |[[UC-08]]UC-08
 |Zaznamenání stavu jízdy
 |Řidič
-|Řidič zaznamená zahájení, příjezd, předání, dokončení nebo přípustné zrušení své jízdy. Zrušení zachová záznam i související logy
-|FP-13 až FP-17, FP-37; pravidla FP-20, FP-21 a FP-39
+|Řidič zaznamená zahájení, příjezd, předání, dokončení nebo přípustné zrušení své jízdy. Zahájení se blokuje při nevyhovující STK. Zrušení zachová záznam i logy
+|FP-13 až FP-17, FP-37, FP-42; pravidla FP-20, FP-21 a FP-39
 
 |[[UC-09]]UC-09
 |Potvrzení navržené změny stavu jízdy
@@ -179,21 +189,33 @@ Oleksandr Mytro
 |Systém
 |Systém přes API získá seznam objednávek a potřebné doručovací údaje bez opakovaného ručního zadávání
 |FP-03; O-04
+
+|[[UC-17]]UC-17
+|Ověřit platnost STK po celou dobu jízdy
+|Systém
+|Kontrola předá výsledek platnosti STK pro celý interval včetně návratu. UC-01 vozidlo vyřadí, UC-02 varuje a UC-08 zahájení blokuje
+|FP-40, FP-41, FP-42
+
+|[[UC-18]]UC-18
+|Upozornit na konec platnosti STK
+|Příjemce upozornění STK, E-mailová služba
+|Automatický e-mail s vozidlem a datem STK, evidence výsledku odeslání bez nežádoucích duplicit
+|FP-43; O-13
 |===
 
 == Obecné Use Case modely
 
 === Hlavní přehled
 
-image::../../out/diagrams/use-case/main-use-case/main-use-case.svg[Use Case model systému plánování dodávek,align="center"]
+image::../../out/diagrams/use-case/main-use-case-v2.svg[Use Case model systému plánování dodávek,align="center"]
 
 === Plánování
 
-image::../../out/diagrams/use-case/planning-use-case/planning-use-case.svg[Detail plánování a vztahů include,align="center"]
+image::../../out/diagrams/use-case/planning-use-case-v2.svg[Detail plánování a vztahů include,align="center"]
 
 === Generalizace interních rolí
 
-image::../../out/diagrams/use-case/actor-generalization/actor-generalization.svg[Generalizace interních rolí,align="center"]
+image::../../out/diagrams/use-case/actor-generalization.svg[Generalizace interních rolí,align="center"]
 
 == Otevřené otázky
 
@@ -201,11 +223,11 @@ image::../../out/diagrams/use-case/actor-generalization/actor-generalization.svg
 |===
 |Bod |Co je třeba potvrdit nebo opravit
 |O-01 |Obsazení A-07 pro UC-12 a UC-13, úplná matice práv dělníka a role oprávněná navrhovat změny stavu. Do rozhodnutí se nepřidělují další práva konkrétní roli.
-|O-02, O-03, O-04 |Intervaly při více nakládkách/vykládkách, části objednávek, kapacitní pravidla, chybějící údaje a kontrakt API. Neodvozovat zpáteční cestu, 3D balení ani zpětný zápis do výroby.
+|O-02, O-03, O-04 |Intervaly při více nakládkách/vykládkách, části objednávek, kapacitní pravidla, chybějící údaje a kontrakt API. Celá doba jízdy včetně návratu se podle CR-01 používá pro kontrolu STK; interval rezervace se nemění. 3D balení ani zpětný zápis do výroby nejsou přidány.
 |O-05, O-06 |Úplný stavový model, význam příjezdu, dopad zrušení na rezervaci, odmítnuté/nevyřízené návrhy, offline konflikty a souběžné žádosti.
 |O-07 až O-10 |Předvolby a platformy, rozsah logů a retenční pravidla, předání podpoře, kanál oznámení a provozní parametry.
 |O-11, O-12 |Přesný obsah první etapy, spouštění automatizace, výběr mezi plány a řidiči, zdroj řidičů a případ bez přípustného plánu. Asociace majitele s UC-01 sama tyto otázky neřeší.
 |R-01 |Slovník vymezuje „První etapu“ šířeji než katalog, který její přesný obsah ponechává v O-11. Při modelování se používá katalog; definici slovníku je třeba týmově sladit. Tento výstup slovník nemění.
-|R-02 |Slovník zahrnuje překročení kapacity do „Konfliktní rezervace“; model podle FP-07 a FP-36 odděluje časový konflikt a kapacitní překročení. Také příklady jazyka CZ/EN ve slovníku nejsou potvrzeným požadavkem FP-23.
-|R-03 |Druhý člen týmu má podle prezentace ověřit role, vztahy a scope. Níže uvedená kontrola zpracovaného návrhu nenahrazuje dosud neprovedené review jiným členem.
+|O-13 |Konkrétní příjemce, předstih a opakování e-mailů a postup při chybějící STK. Možnost ručního uložení po varování je vyřešena rozhodnutím D-CR01-01.
+|R-03 |Kontrolu rolí, vztahů a rozsahu provede jiný člen týmu. Výsledek review se zaznamená po jeho skutečném provedení.
 |===

@@ -1,0 +1,132 @@
+= CR-01 - Platnost STK po celou dobu jízdy
+:lang: cs
+:toc:
+:toc-title: Obsah
+:sectnums:
+:revdate: 2026-11-29
+:revnumber: 1.0
+
+== Rozhodnutí a výchozí stav
+
+Výchozí sestava: commit +68f0caa9011981b60587f84855e0364c16c9f890+.
+Původní zdroje diagramů a jejich exporty zůstávají zachovány.
+Osm dotčených diagramů má novou revizi s příponou +-v2+. Dva nové průchody mají vlastní názvy: +activity-uc-18+ a +sequence-uc-08-start+. V dokumentaci se používají aktuální neutrální zdroje a SVG.
+
+*Zdroj rozsahu:* CR-01 „Platnost STK po celou dobu jízdy“ a čtyřbodové rozhodnutí sdělené vedoucím týmu dne 29. 11. 2026 jako výsledek dohody se zadavatelem.
+Datum samotné konzultace se zadavatelem nebylo v tomto sdělení uvedeno.
+Rozhodnutí D-CR01-01 téhož dne výslovně potvrzuje možnost ručního uložení po varování. Nejde o další otevřenou otázku.
+
+[cols="1,3,5",options="header"]
+|===
+|Požadavek |Situace |Přijaté chování
+|FP-40 |Automatické plánování |Vozidlo se STK nepokrývající celou plánovanou jízdu se nevybere. Bez jiné přípustné varianty zůstanou objednávky nenaplánované s důvodem.
+|FP-41 |Ruční změna majitelem |Systém zkontroluje STK a zobrazí varování. Majitel může změnu uložit, pokud vyhovují ostatní podmínky.
+|FP-42 |Zahájení řidičem |Mobilní aplikace zablokuje zahájení, pokud STK není platná nebo skončí před plánovaným koncem jízdy. Platí i offline podle dříve načtených údajů.
+|FP-43 |Blížící se konec STK |Systém automaticky odešle e-mail s identifikací vozidla a datem platnosti STK určenému příjemci.
+|===
+
+Původní formulace CR požadovala zákaz nevyhovujícího přiřazení i při změně termínu.
+Pro ruční změnu ji nahrazuje výše uvedené rozhodnutí: varování dovoluje uložení.
+Předchozí návrhy variant nejsou samostatným zdrojem dalších schválených funkcí.
+
+== Hranice a společná pravidla
+
+* Kontrola STK pokrývá celou plánovanou jízdu včetně návratu, nikoliv pouze vykládku.
+* Jízda proto obsahuje +plánovanéZahájení+ a +plánovanýNávrat+. Rezervace vozidla nadále používá +odNakládky+ a +doVykládky+.
+* Datum platnosti STK platí včetně uvedeného dne. Příklad CR: konec STK ve středu připouští návrat ve středu, nikoliv ve čtvrtek.
+* Dostupnost, kapacita, oprávnění, verze plánu a ochrana proti souběžným kolizím nadále platí.
+* Nevyhovující STK není nový stav jízdy. Odmítnuté zahájení samo jízdu neruší.
+* Systém nezavádí plánování servisu ani automatické rušení nebo přeřazování dříve naplánovaných jízd.
+* E-mail nenahrazuje kontroly plánování a zahájení.
+
+== Dopad na artefakty
+
+[cols="2,5",options="header"]
+|===
+|Oblast |Změna
+|Hlavní UC model |Změněná pravidla UC-01, UC-02 a UC-08, nový UC-18, příjemce upozornění a e-mailová služba.
+|Detail plánování |Nová sdílená kontrola UC-17 z UC-01 a UC-02, rozdílné reakce volajících.
+|Activity UC-01 |Vyřazení kandidátů s nevyhovující STK před uložením.
+|Activity UC-02 |Varování STK a následné povolené uložení ruční změny.
+|Text UC-07 |Doplnění STK a celého intervalu do předávaných dat. Tok zobrazení se nemění, proto se dosavadní activity zachovává.
+|Activity UC-08 |Kontrola před vznikem události zahájení a kontrola při serverovém přijetí.
+|Nová activity UC-18 |Pravidelné vyhodnocení, e-mail a evidence výsledku odeslání.
+|Model tříd |Celá doba jízdy a nová třída UpozorněníSTK s vazbou na vozidlo.
+|SEQ-01 / CR-01 |STK při výběru vozidla a větev bez přípustného přiřazení.
+|SEQ-02 / CR-01 |Varování majiteli a ruční uložení.
+|Nová SEQ-04 |Zahájení online/offline, kontrola před akcí a serverová validace.
+|===
+
+Katalog link:katalog-pozadavku-v0.2.adoc[požadavků v0.2] byl upřesněn v FP-41, AK-FP-41 a O-13 rozhodnutím D-CR01-01. Ostatní požadavky nebyly přečíslovány.
+Scénáře změny obsahuje link:specifikace-pripadu-uziti.adoc[aktuální specifikace].
+
+== Podklady bez věcného dopadu
+
+[cols="3,6",options="header"]
+|===
+|Podklad |Důvod
+|actor-generalization.puml |Čtyři přijatá pravidla nemění specializace interních rolí. Konkrétní obsazení role příjemce e-mailu zůstává v O-13.
+|sequence-uc-08.puml / SEQ-03 |Zachycuje offline dokončení, nikoliv zahájení. Nový zákaz zahájení se na dokončení nepřenáší. Proto vzniká samostatná SEQ-04.
+|Evidence objednávek a kapacitní parametry |STK nemění API zdroj objednávek ani povinnost posuzovat skutečný náklad.
+|Dosavadní rezervace vozidla |Čtyřbodové rozhodnutí nemění interval rezervace od nakládky do vykládky. Celá jízda má samostatné údaje.
+|===
+
+== Akceptační průchody
+
+[cols="1,4,5",options="header"]
+|===
+|ID |Situace |Očekávaný výsledek
+|CR-AK-01 |Volné a kapacitně vhodné vozidlo, STK skončí před návratem. |UC-01 vozidlo nevybere. Bez náhrady neuloží jeho přiřazení a zapíše důvod.
+|CR-AK-02 |Majitel ručně zvolí stejné vozidlo. Ostatní podmínky vyhovují. |UC-02 zobrazí varování a změnu uloží. Zvláštní potvrzení varování se nevyžaduje.
+|CR-AK-03 |Ruční plán navíc překračuje kapacitu nebo koliduje. |Uložení zůstává blokováno kvůli této podmínce. Varování STK neobchází FP-07 ani FP-36.
+|CR-AK-04 |Řidič chce zahájit jízdu s prošlou STK nebo s jejím koncem před návratem. |Aplikace před zahájením zobrazí důvod, nevytvoří událost zahájení a nezmění stav na Na cestě.
+|CR-AK-05 |Řidič je offline a v UC-07 načetl nevyhovující STK. |Pokus se odmítne už lokálně. Nestačí událost odmítnout až po synchronizaci.
+|CR-AK-06 |STK platí do středy včetně. Návrat je ve středu, případně ve čtvrtek. |Středeční návrat projde STK kontrolou. Čtvrteční ji nesplní.
+|CR-AK-07 |Je dosažen určený předstih před koncem STK. |Vznikne e-mail určenému příjemci s identifikací vozidla a datem STK. Odeslání je dohledatelné.
+|CR-AK-08 |Upozornění už bylo odesláno nebo e-mailová služba vrátí chybu. |Podle nastaveného pravidla nevznikne duplicita. Chyba se neoznačí jako úspěšné odeslání.
+|CR-AK-09 |Platné offline zahájení se synchronizuje až po pozdějším konci STK. |STK se posoudí vůči času úkonu a plánovanému návratu, nikoliv pouze vůči dni synchronizace. Ostatní konflikty se dále ověřují.
+|CR-AK-10 |Řidič dokončuje již probíhající jízdu. |Nová kontrola zahájení neblokuje dokončení ani uchování historie.
+|===
+
+Jde o kontrolní průchody analýzy a podklad budoucích testů aplikace. Repozitář obsahuje modely, nikoliv hotovou implementaci.
+
+== Zbývající rozhodnutí a omezení
+
+* *O-13:* Příjemce, předstih, opakování e-mailů a interval kontrol. Diagramy používají parametry bez vymyšleného počtu dnů.
+* *O-13:* Postup při chybějící platnosti STK. Chybějící údaj není vydáván za platnou STK.
+* *R-09:* Offline telefon zná jen poslední načtené údaje. Změnu STK na serveru během úplného výpadku nemůže znát v reálném čase. Po připojení proběhne kontrola a řešení konfliktu.
+* *Návaznost původního CR:* Původní dokument zvlášť zmiňuje upozornění na již naplánované jízdy po pozdější úpravě STK. Čtyřbodové rozhodnutí tento spouštěč nerozepisuje. Nesmí se zaměnit s preventivním e-mailem před koncem STK; přesný dopad do UC-13 je samostatné doplnění rozsahu.
+
+Možnost ručního uložení po varování je *vyřešena* a mezi zbývající rozhodnutí nepatří.
+
+== Porovnání rozsahu a dopad na plán
+
+[cols="3,5",options="header"]
+|===
+|Možnost |Důsledek
+|Ponechat pouze původní evidenci STK |Neřeší nevyhovující vozidlo při plánování ani před zahájením.
+|Původní formulace CR se zákazem i ruční změny |Omezuje uložení plánu přísněji než následně sdělená dohoda.
+|Přijaté rozlišení čtyř situací |Automatické vyřazení, neblokující ruční varování, zákaz zahájení a preventivní e-mail. Tuto sestavu zachycují nové modely.
+|===
+
+Analytický dopad zahrnuje osm nových revizí existujících diagramů, dva nové diagramy, odpovídající SVG a aktualizaci základních dokumentů. Samostatná sekvence e-mailu se nevede, protože by duplikovala activity UC-18.
+Backlog již aktualizoval jiný člen týmu podle sdělení vedoucího; tento balíček do Trella nezapisuje.
+Registr rizik v0.2 již obsahuje R-08 pro e-mail a R-09 pro offline aktuálnost STK.
+Podkladem pro dokončení je kontrola těchto návazností druhým členem.
+
+Číselný odhad dodatečné ceny nebo kalendářního posunu není doložen.
+Pro jeho výpočet chybí dohodnutá sazba, odhad zbývajících osobohodin včetně review a dostupnost členů.
+Počet nových souborů není odhadem implementační pracnosti.
+
+== Aktuální sestava dokumentace
+
+* link:use-case-model.adoc[Model případů užití]
+* link:specifikace-pripadu-uziti.adoc[Specifikace UC a activity diagramy]
+* link:domenovy-model-trid.adoc[Doménový model tříd]
+* link:sekvencni-diagramy.adoc[Sekvenční diagramy]
+* link:katalog-pozadavku-v0.2.adoc[Požadavky a rozhodnutí D-CR01-01]
+* link:slovnik-pojmu-v0.2.adoc[Slovník pojmů]
+
+Aktuální zdroje diagramů jsou neutrální a jejich exporty mají pouze formát SVG.
+Původní revize zůstávají zachovány. ID případů užití a požadavků se nemění.
+Týmové review druhým členem se zaznamená až po jeho skutečném provedení.

@@ -1,0 +1,44 @@
+@startuml
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+title SEQ-02 - Ruční změna plánu\nUC-02 - varování STK a uložení
+skinparam shadowing false
+hide footbox
+actor "Majitel" as M
+participant "Koordinace\núpravy plánu" as K
+participant "j : Jízda" as J
+participant "v : Vozidlo" as V
+participant "r : RezervaceVozidla" as R
+M -> K: uložitZměnu(jízdaID, vozidlo,\nintervalJízdy, intervalRezervace, náklad)
+activate K
+K -> J: získatPlánAStav()
+J --> K: stav, verze, řidič, vozidlo,\nnáklad, zahájení a návrat
+K -> K: ověřit Majitele, aktuální verzi\na dosud nezahájenou jízdu
+K -> V: získatKapacituARezervace()
+V --> K: kapacita a platné intervaly
+alt oprávnění, stav, verze, kapacita nebo dostupnost nevyhovují
+  K --> M: odmítnout změnu; původní plán zachován
+else dosavadní podmínky vyhovují
+  group Kontrola STK a varování
+    K -> V: získatPlatnostSTK()
+    V --> K: datum platnosti STK
+    K -> K: ověřit STK po celý nový interval jízdy\nvčetně plánovaného návratu
+    alt STK nepokrývá celou jízdu
+      K ->> M: zobrazit varování s vozidlem,\ntermínem jízdy a platností STK
+    else STK vyhovuje
+      K -> K: pokračovat bez varování STK
+    end
+  end
+  K -> K: atomicky znovu ověřit aktuální verzi,\nkapacitu a kolize rezervací
+  alt při uložení vznikl konflikt
+    K --> M: odmítnout změnu a sdělit důvod
+  else ostatní podmínky nadále vyhovují
+    K -> J: aktualizovatPlán(vozidlo, náklad,\nplánovanéZahájení, plánovanýNávrat)
+    K -> R: aktualizovatInterval(odNakládky, doVykládky)
+    K -> K: zaznamenat audit změny
+    K --> M: změna uložena i po případném varování STK
+  end
+end
+deactivate K
+@enduml

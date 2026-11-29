@@ -1,0 +1,47 @@
+@startuml
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+top to bottom direction
+
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 70
+skinparam ranksep 70
+skinparam ArrowFontSize 12
+hide stereotype
+
+title Use Case model - detail plánování (v2)
+
+actor "Existující interní\nvýrobní systém" as ProductionSystem
+
+rectangle "Systém pro správu firemních vozidel a plánování dodávek" as System {
+  usecase "UC-16\nZískat údaje objednávek" as UC16
+  usecase "UC-01\nNaplánovat dodávky\nobjednávek" as UC01 <<key>>
+  usecase "UC-04\nPosoudit kapacitu\nvozidla" as UC04
+  usecase "UC-03\nOvěřit dostupnost\nvozidla" as UC03
+  usecase "UC-02\nUpravit plán dodávek" as UC02 <<key>>
+  usecase "UC-06\nZobrazit využití vozidel" as UC06 <<key>>
+
+  usecase "UC-17\nOvěřit platnost STK\npo celou dobu jízdy" as UC17 
+  UC01 .down.> UC17 : <<include>>
+  UC02 .up.> UC17 : <<include>>
+  UC01 .up.> UC16 : <<include>>
+  UC01 .down.> UC04 : <<include>>
+  UC01 .down.> UC03 : <<include>>
+  UC02 .up.> UC04 : <<include>>
+  UC02 .up.> UC03 : <<include>>
+  UC06 .up.> UC03 : <<include>>
+
+  UC04 -[hidden]right- UC03
+  UC03 -[hidden]right- UC17
+  UC02 -[hidden]right- UC06
+}
+
+UC16 -right- ProductionSystem : API
+
+@enduml

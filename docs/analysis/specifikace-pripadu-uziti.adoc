@@ -4,25 +4,29 @@
 :toc-title: Obsah
 :toclevels: 3
 :sectnums:
+:revnumber: 2.0
+:revdate: 2026-11-29
 
 == Účel a rozsah dokumentu
 
 Dokument popisuje vybrané případy užití informačního systému pro správu firemních vozidel a plánování dodávek zákaznických objednávek. U jednotlivých případů užití stanovuje účel, účastníky, spouštěč, předpodmínky, hlavní a odchylné průběhy a výsledné podmínky. Součástí každé specifikace je odpovídající diagram aktivit.
 
-Identifikátory případů užití a funkčních požadavků odpovídají xref:use-case-model.adoc[modelu případů užití] a xref:katalog-pozadavku-v0.1.adoc[katalogu požadavků]. Detailní provozní pravidla uvedená v této specifikaci tvoří podklad pro další zpřesnění návrhu systému.
+Identifikátory případů užití a funkčních požadavků odpovídají xref:use-case-model.adoc[modelu případů užití] a xref:katalog-pozadavku-v0.2.adoc[katalogu požadavků]. Detailní provozní pravidla uvedená v této specifikaci tvoří podklad pro další zpřesnění návrhu systému.
 
 == Přehled specifikovaných případů užití
 
 [cols="1,3,5",options="header"]
 |===
 |ID |Případ užití |Význam
-|UC-01 |Naplánovat dodávky objednávek |Automatické vytvoření plánu dodávek ze zdrojových objednávek při respektování dostupnosti a přepravní kapacity vozidel.
+|UC-01 |Naplánovat dodávky objednávek |Automatické vytvoření plánu dodávek ze zdrojových objednávek při respektování dostupnosti, přepravní kapacity a STK vozidel.
 |UC-02 |Upravit plán dodávek |Ruční změna plánu majitelem s opětovnou kontrolou platnosti přiřazení a rezervací.
 |UC-07 |Zobrazit přidělené jízdy |Zobrazení jízd a doručovacích údajů příslušnému řidiči v mobilní aplikaci.
 |UC-08 |Zaznamenat stav jízdy |Zaznamenání průběhu jízdy včetně offline provozu a následné synchronizace.
+|UC-17 |Ověřit platnost STK |Sdílená kontrola celé doby jízdy včetně návratu.
+|UC-18 |Upozornit na konec platnosti STK |Automatické e-mailové upozornění a evidence výsledku.
 |===
 
-UC-03 (Ověřit dostupnost vozidla), UC-04 (Posoudit kapacitu vozidla) a UC-16 (Získat údaje objednávek) jsou podpůrnými případy užití plánování. UC-09 (Potvrdit navrženou změnu stavu jízdy) je samostatný případ užití pro potvrzování změn navržených jiným oprávněným uživatelem.
+UC-03 (Ověřit dostupnost vozidla), UC-04 (Posoudit kapacitu vozidla), UC-16 (Získat údaje objednávek) a UC-17 (Ověřit platnost STK) jsou podpůrnými případy užití plánování. UC-09 (Potvrdit navrženou změnu stavu jízdy) je samostatný případ užití pro potvrzování změn navržených jiným oprávněným uživatelem.
 
 == Provozní pravidla
 
@@ -37,6 +41,10 @@ UC-03 (Ověřit dostupnost vozidla), UC-04 (Posoudit kapacitu vozidla) a UC-16 (
 * R-09: Při přiřazení řidiče se přihlíží k jeho dosavadním jízdám tak, aby nevznikaly časové překryvy. Nevzniká samostatná evidence časových rezervací řidičů ani správa směn a dovolených.
 * R-10: Základní stavy jízdy jsou `Plánována`, `Na cestě`, `Dokončena` a `Zrušena`. Příjezd a předání objednávky jsou zaznamenávané události. Zrušení je logické a zachovává historii jízdy.
 * R-11: Změnu stavu probíhající jízdy navrženou majitelem musí před jejím uplatněním potvrdit řidič v UC-09. Vlastní události jízdy řidič zaznamenává v UC-08.
+* R-12: STK se kontroluje pro celou dobu jízdy včetně plánovaného návratu. Interval rezervace od nakládky do vykládky se tím nemění.
+* R-13: Automatický plánovač vozidlo s nevyhovující STK vyřadí. Ruční změna majitele zobrazí varování a dovolí uložení, pokud ostatní podmínky vyhovují (FP-40, FP-41, D-CR01-01).
+* R-14: Mobilní aplikace zablokuje zahájení s nevyhovující STK ještě před vytvořením události, také offline podle podkladů UC-07 (FP-42).
+* R-15: Preventivní e-mail o blížícím se konci STK řeší UC-18. Konkrétní parametry a postup při chybějící STK zůstávají v O-13.
 
 == UC-01 - Naplánovat dodávky objednávek
 
@@ -51,8 +59,8 @@ UC-03 (Ověřit dostupnost vozidla), UC-04 (Posoudit kapacitu vozidla) a UC-16 (
 |Podpůrný aktér |Existující interní výrobní systém (zdroj objednávek přes API).
 |Spouštěč |Každý den ve 02:00 spustí časový plánovač nového Systému noční plánování.
 |Předpodmínky |Systém disponuje evidencí vozidel, jejich kapacit a uživateli s rolí řidiče. Nevyžaduje se, aby objednávky byly předem platné: neúplné vstupy se ověřují během průběhu.
-|Podpůrné UC |UC-16 Získat údaje objednávek; UC-03 Ověřit dostupnost vozidla; UC-04 Posoudit kapacitu vozidla.
-|Vazba na požadavky |FP-03 až FP-08, FP-30, FP-31, FP-33 až FP-36; NFP-03, NFP-06; AK-FP-03 až AK-FP-08, AK-FP-30, AK-FP-31, AK-FP-33 až AK-FP-36.
+|Podpůrné UC |UC-16 Získat údaje objednávek; UC-03 Ověřit dostupnost vozidla; UC-04 Posoudit kapacitu vozidla; UC-17 Ověřit platnost STK.
+|Vazba na požadavky |FP-03 až FP-08, FP-30, FP-31, FP-33 až FP-36; NFP-03, NFP-06; AK-FP-03 až AK-FP-08, AK-FP-30, AK-FP-31, AK-FP-33 až AK-FP-36; FP-40 a AK-FP-40.
 |===
 
 === Hlavní úspěšný scénář H1
@@ -60,8 +68,8 @@ UC-03 (Ověřit dostupnost vozidla), UC-04 (Posoudit kapacitu vozidla) a UC-16 (
 . *Systém:* V plánovaném čase zahájí noční běh a identifikuje ještě nezpracované nebo nově změněné objednávky.
 . *Systém + výrobní systém:* Pomocí UC-16 přes API načte objednávky včetně ID, adres, požadovaných termínů a parametrů přepravovaných položek.
 . *Systém:* Ověří úplnost požadovaných údajů, odstraní duplicity podle původního ID a respektuje již existující platný plán.
-. *Systém:* Vybere další objednávku či její dosud nenaplánovanou část a určí její časové a kapacitní nároky.
-. *Systém:* Najde vhodné vozidlo podle kapacity (UC-04), dostupnosti v požadovaném intervalu (UC-03) a možnosti spojení kompatibilních objednávek do jedné jízdy.
+. *Systém:* Vybere další objednávku či její část, určí náklad a celou plánovanou dobu jízdy od zahájení do návratu. Samostatně určí interval rezervace od nakládky do vykládky.
+. *Systém:* Najde vhodné vozidlo podle kapacity (UC-04), dostupnosti (UC-03), platnosti STK po celou jízdu (UC-17) a možnosti spojení kompatibilního nákladu. Vozidlo s nevyhovující STK z výběru vyřadí.
 . *Systém:* Přiřadí řidiče podle dostupných přiřazení tak, aby navržené jízdy neměly pro stejného řidiče časový překryv. Samostatná rezervace řidiče nevzniká.
 . *Systém:* Sestaví plánovanou dodávku a jízdu s vazbami na zdrojové objednávky nebo jejich části.
 . *Systém:* Zopakuje kroky 4 až 7 pro zbývající objednávky; zkontroluje a atomicky uloží nově vzniklé rezervace tak, aby nevznikly dva platné překrývající se intervaly stejného vozidla.
@@ -81,9 +89,11 @@ UC-03 (Ověřit dostupnost vozidla), UC-04 (Posoudit kapacitu vozidla) a UC-16 (
 * *E3 - Překročená kapacita / nedostupné vozidlo (krok 5):* Systém zkusí další přípustnou variantu. Pokud neexistuje, objednávku nezařadí a zapíše konkrétní důvod.
 * *E4 - Konflikt vzniklý při souběžném uložení (krok 8):* Systém nesmí uložit dvě kolidující platné rezervace. Kolizní část přehodnotí nebo ji přesune mezi nevyřešené objednávky; ostatní nekolidující části mohou být uloženy.
 
+* *E5 - Nevyhovující STK (krok 5):* Systém vozidlo vyřadí a hledá další přípustnou variantu. Bez vhodné náhrady nechá objednávku či část nenaplánovanou a zpřístupní konkrétní důvod majiteli (AK-FP-40).
+
 === Výsledné podmínky
 
-* *Úspěch:* Nové platné jízdy a vozidla jsou přiřazeny bez kapacitních a časových konfliktů; plán je dohledatelný pro majitele a řidiče.
+* *Úspěch:* Nové platné jízdy a vozidla jsou přiřazeny bez kapacitních a časových konfliktů a se STK platnou po celou dobu jízdy; plán je dohledatelný pro majitele a řidiče.
 * *Částečný úspěch:* Platné části plánu jsou uloženy; nenaplánované objednávky a důvody jsou zobrazeny majiteli.
 * *Neúspěch:* Při chybě API nevznikne nový plán, původní platné záznamy zůstanou zachovány.
 
@@ -96,9 +106,9 @@ UC-03 (Ověřit dostupnost vozidla), UC-04 (Posoudit kapacitu vozidla) a UC-16 (
 
 === Activity diagram UC-01
 
-Zdroj: link:../../diagrams/activity/activity-uc-01.puml[activity-uc-01.puml].
+Zdroj: link:../../diagrams/activity/activity-uc-01-v2.puml[activity-uc-01-v2.puml].
 
-image::../../out/diagrams/activity/activity-uc-01/activity-uc-01.svg[Activity diagram UC-01,align="center"]
+image::../../out/diagrams/activity/activity-uc-01-v2.svg[Activity diagram UC-01,align="center"]
 
 == UC-02 - Upravit plán dodávek
 
@@ -112,8 +122,8 @@ image::../../out/diagrams/activity/activity-uc-01/activity-uc-01.svg[Activity di
 |Primární aktér |Majitel.
 |Spouštěč |Majitel v přehledu vybere plánovanou dodávku a požádá o úpravu.
 |Předpodmínky |Majitel je přihlášen a je k dispozici uložený plán. To, zda jízda ještě nezačala, se ověřuje až při provádění UC.
-|Podpůrné UC |UC-03 Ověřit dostupnost vozidla; UC-04 Posoudit kapacitu vozidla.
-|Vazba na požadavky |FP-04 až FP-08, FP-32 až FP-36; NFP-03; AK-FP-05 až AK-FP-08, AK-FP-32 až AK-FP-36.
+|Podpůrné UC |UC-03 Ověřit dostupnost vozidla; UC-04 Posoudit kapacitu vozidla; UC-17 Ověřit platnost STK.
+|Vazba na požadavky |FP-04 až FP-08, FP-32 až FP-36; NFP-03; AK-FP-05 až AK-FP-08, AK-FP-32 až AK-FP-36; FP-41 a AK-FP-41.
 |===
 
 === Hlavní úspěšný scénář H1
@@ -122,16 +132,18 @@ image::../../out/diagrams/activity/activity-uc-01/activity-uc-01.svg[Activity di
 . *Systém:* Zobrazí dosavadní termín, přiřazené vozidlo, řidiče a objednávky nebo jejich části.
 . *Majitel:* Změní plánovaný termín, vozidlo nebo přiřazení objednávek či přepravovaných částí a požádá o uložení.
 . *Systém:* Ověří oprávnění majitele, aktuální verzi záznamu a skutečnost, že jízda ještě nezačala.
-. *Systém:* Pro výsledné přiřazení znovu ověří časovou dostupnost vozidla (UC-03) a jeho kapacitu (UC-04), i když se vozidlo nezměnilo.
+. *Systém:* Pro výsledné přiřazení ověří dostupnost (UC-03), kapacitu (UC-04) a STK pro celou jízdu včetně návratu (UC-17), i když vozidlo zůstalo stejné. Při nevyhovující STK zobrazí varování s vozidlem, termínem a platností STK. Samotné varování nebrání pokračování k uložení.
 . *Systém:* Před uložením ověří, že nedojde ke konfliktu žádné jiné platné rezervace a odkazy na všechny objednávky a jejich části zůstanou zachovány.
 . *Systém:* Atomicky uloží přípustnou změnu, aktualizuje rezervace a zaznamená auditní záznam.
 . *Systém:* Zpřístupní upravený plán majiteli a aktuální přiřazení příslušnému řidiči.
 
 === Alternativní průběhy
 
-* *A1 - Změna pouze termínu (krok 3):* Majitel změní časový interval, vozidlo ponechá. Krok 5 stále zkontroluje dostupnost a kapacitu výsledného plánu.
-* *A2 - Přiřazení jiného vozidla (krok 3):* Majitel zvolí jiný automobil. Systém vyhodnotí jeho nosnost, objem, rozměry a obsazenost a pokračuje krokem 6 pouze tehdy, pokud vyhoví.
+* *A1 - Změna pouze termínu (krok 3):* Majitel změní časový interval, vozidlo ponechá. Krok 5 zkontroluje dostupnost, kapacitu a STK pro celou novou dobu včetně návratu. Nevyhovující STK vyvolá neblokující varování.
+* *A2 - Přiřazení jiného vozidla (krok 3):* Majitel zvolí jiný automobil. Systém vyhodnotí nosnost, objem, rozměry a obsazenost. Pokud tyto podmínky vyhovují, ověří STK nového vozidla, případně zobrazí neblokující varování a pokračuje krokem 6.
 * *A3 - Přesunutí části objednávky (krok 3):* Majitel přesune vymezenou přepravovanou část do jiné nezahájené jízdy. Systém ověří obě výsledné jízdy a atomicky upraví jejich rezervace; původ objednávky zůstane dohledatelný.
+
+* *A4 - Varování STK (krok 5):* Po zobrazení varování může majitel změnu uložit. Další potvrzení varování se nevyžaduje. Průchod pokračuje krokem 6; kapacita, kolize, oprávnění a souběžná verze se tím neobcházejí. Řidič nevyhovující jízdu nesmí zahájit (FP-42).
 
 === Chybové průběhy
 
@@ -142,7 +154,7 @@ image::../../out/diagrams/activity/activity-uc-01/activity-uc-01.svg[Activity di
 
 === Výsledné podmínky
 
-* *Úspěch:* Je uložena právě jedna aktuální verze plánu; zůstává splněna dostupnost a kapacita vozidel, změna je auditovatelná.
+* *Úspěch:* Je uložena právě jedna aktuální verze plánu; zůstává splněna dostupnost a kapacita vozidel, změna je auditovatelná. Nevyhovující STK je oznámena varováním a sama uložení neblokuje.
 * *Neúspěch:* Poslední platná verze plánu a rezervací zůstává zachována, uživatel zná důvod odmítnutí.
 
 === Doplňující pravidla
@@ -153,9 +165,9 @@ image::../../out/diagrams/activity/activity-uc-01/activity-uc-01.svg[Activity di
 
 === Activity diagram UC-02
 
-Zdroj: link:../../diagrams/activity/activity-uc-02.puml[activity-uc-02.puml].
+Zdroj: link:../../diagrams/activity/activity-uc-02-v2.puml[activity-uc-02-v2.puml].
 
-image::../../out/diagrams/activity/activity-uc-02/activity-uc-02.svg[Activity diagram UC-02,align="center"]
+image::../../out/diagrams/activity/activity-uc-02-v2.svg[Activity diagram UC-02,align="center"]
 
 == UC-07 - Zobrazit přidělené jízdy
 
@@ -169,7 +181,7 @@ image::../../out/diagrams/activity/activity-uc-02/activity-uc-02.svg[Activity di
 |Primární aktér |Řidič (mobilní aplikace).
 |Spouštěč |Řidič otevře seznam přidělených jízd.
 |Předpodmínky |Řidič je ověřený uživatel; pro offline scénář musí být potřebná data dříve načtena.
-|Vazba na požadavky |FP-11, FP-12, FP-31, FP-33, FP-34; NFP-02, NFP-03, NFP-07; AK-FP-11, AK-FP-12.
+|Vazba na požadavky |FP-11, FP-12, FP-31, FP-33, FP-34; NFP-02, NFP-03, NFP-07; AK-FP-11, AK-FP-12; podklad pro FP-42.
 |===
 
 === Hlavní úspěšný scénář H1
@@ -177,8 +189,8 @@ image::../../out/diagrams/activity/activity-uc-02/activity-uc-02.svg[Activity di
 . *Řidič:* V mobilní aplikaci otevře přehled svých jízd.
 . *Mobilní aplikace:* Při dostupném připojení požádá centrální systém o aktuální jízdy ověřeného řidiče.
 . *Systém:* Ověří identitu a oprávnění a vybere výhradně jízdy přidělené danému řidiči.
-. *Systém:* Vrátí seznam jízd s termíny, vozidlem a základním stavem a odpovídající doručovací údaje jednotlivých objednávek.
-. *Mobilní aplikace:* Bez ztráty dosud neodeslaných lokálních událostí aktualizuje dostupná data pro případný offline provoz.
+. *Systém:* Vrátí vlastní jízdy, přiřazené vozidlo, termín platnosti STK, plánované zahájení a návrat, stav a doručovací údaje objednávek.
+. *Mobilní aplikace:* Pro offline kontrolu zahájení uloží STK, celý interval jízdy a okamžik načtení. Přitom neztratí dosud neodeslané lokální události.
 . *Řidič:* Vybere konkrétní jízdu.
 . *Mobilní aplikace:* Zobrazí detail s adresami doručení a jednotlivými objednávkami nebo přepravovanými částmi.
 
@@ -206,11 +218,13 @@ image::../../out/diagrams/activity/activity-uc-02/activity-uc-02.svg[Activity di
 * Detail každé jízdy poskytuje doručovací údaje ke všem zahrnutým objednávkám a jejich přepravovaným částem (FP-11, FP-12).
 * Offline zobrazení vychází z dříve načtených údajů a musí rozlišovat jejich případnou neaktuálnost.
 
+Tok zobrazení jízd se nemění. Rozšířen je obsah předávaných a lokálně ukládaných údajů, proto se používá dosavadní diagram.
+
 === Activity diagram UC-07
 
 Zdroj: link:../../diagrams/activity/activity-uc-07.puml[activity-uc-07.puml].
 
-image::../../out/diagrams/activity/activity-uc-07/activity-uc-07.svg[Activity diagram UC-07,align="center"]
+image::../../out/diagrams/activity/activity-uc-07.svg[Activity diagram UC-07,align="center"]
 
 == UC-08 - Zaznamenat stav jízdy
 
@@ -225,7 +239,7 @@ image::../../out/diagrams/activity/activity-uc-07/activity-uc-07.svg[Activity di
 |Spouštěč |Řidič v detailu své přidělené jízdy zvolí akci, např. zahájení, příjezd, předání, dokončení nebo zrušení.
 |Předpodmínky |Řidič je ověřený a jízda mu byla přiřazena a dříve zpřístupněna. Dostupnost internetu *není* předpodmínkou.
 |Související samostatný UC |UC-09 Potvrdit navrženou změnu stavu jízdy (pouze změna navržená jiným oprávněným aktérem).
-|Vazba na požadavky |FP-13 až FP-17, FP-20, FP-21, FP-37; NFP-02, NFP-03, NFP-04, NFP-07; pro související změny navíc omezení FP-38, FP-39.
+|Vazba na požadavky |FP-13 až FP-17, FP-20, FP-21, FP-37; NFP-02, NFP-03, NFP-04, NFP-07; pro související změny navíc omezení FP-38, FP-39; FP-42 a AK-FP-42.
 |===
 
 === Hlavní úspěšný scénář H1 - online
@@ -233,15 +247,15 @@ image::../../out/diagrams/activity/activity-uc-07/activity-uc-07.svg[Activity di
 . *Řidič:* Otevře svoji přidělenou jízdu.
 . *Mobilní aplikace:* Zobrazí stav jízdy a dostupné úkony.
 . *Řidič:* Vybere událost (například `Zahájit jízdu`, `Zaznamenat příjezd`, `Potvrdit předání objednávky` nebo `Dokončit jízdu`).
-. *Mobilní aplikace:* Vytvoří požadavek s jednoznačným identifikátorem události, bezpečně si jej uloží pro případ přerušení spojení a odešle jej serveru.
-. *Systém:* Ověří přiřazení řidiče, aktuální stav a povolenost vybrané události. U předání ověří vazbu na konkrétní objednávku nebo přepravovanou část.
+. *Mobilní aplikace:* Při volbě zahájení nejprve načte aktuální podklady a ověří STK od okamžiku zahájení do plánovaného návratu. Nevyhovující zahájení zablokuje před vytvořením události. Při přípustném úkonu vytvoří jedinečné ID a čas události, požadavek bezpečně uchová a odešle serveru. Jiné události novou STK kontrolu nepoužívají.
+. *Systém:* Ověří řidiče, přiřazení, přijatá ID a přípustnost přechodu. U nové události zahájení ověří STK pro čas úkonu až do plánovaného návratu; u předání ověří vazbu na objednávku či část.
 . *Systém:* Zapíše událost právě jednou, aktualizuje příslušný stav a zachová historické záznamy a logy. Při zrušení nevykoná fyzické odstranění jízdy.
 . *Systém:* Vrátí výsledek s aktuálním stavem.
 . *Mobilní aplikace:* Zobrazí potvrzení a aktuální údaje řidiči.
 
 === Alternativní průběhy
 
-* *A1 - Úplný offline průběh (od kroku 4):* Aplikace ověří lokálně dostupná pravidla, uloží událost s ID do odolné lokální fronty a zobrazí stav `Čeká na synchronizaci`. Po obnově spojení sama odešle čekající události. Systém je ověří a potvrdí; aplikace odstraní úspěšně převzaté položky z fronty a aktualizuje údaje.
+* *A1 - Úplný offline průběh (od kroku 4):* Aplikace u zahájení nejprve ověří dříve načtenou STK a celý interval jízdy z UC-07. Nevyhovující zahájení zablokuje ještě před vznikem události. U přípustného úkonu ověří další lokální pravidla a uloží událost s ID i časem úkonu do odolné lokální fronty a zobrazí stav `Čeká na synchronizaci`. Po obnově spojení sama odešle čekající události. Systém je ověří a potvrdí; aplikace odstraní úspěšně převzaté položky z fronty a aktualizuje údaje.
 * *A2 - Příjezd a předání více objednávek (krok 3):* Řidič zaznamená příjezd a předání pro konkrétní objednávky či jejich části; události lze v jedné jízdě opakovat, aniž by se pro každou vytvářel nový UC.
 * *A3 - Zrušení jízdy (krok 3):* Řidič zvolí zrušení, uvede důvod. Systém po ověření přípustnosti přejde do stavu `Zrušena` a zachová historii i logy. Další změny zrušené jízdy nejsou automaticky povoleny.
 * *A4 - Ztráta spojení při odesílání (kroky 4 až 7):* Aplikace ponechá požadavek se stejným ID ve frontě. Po obnově připojení jej odešle znovu; systém jej rozpozná a nezapíše duplicitně.
@@ -253,11 +267,15 @@ image::../../out/diagrams/activity/activity-uc-07/activity-uc-07.svg[Activity di
 * *E3 - Offline událost je v konfliktu s novým serverovým stavem (krok 5 po A1):* Například jízda byla platně zrušena. Systém nesmí starší změnou jízdu obnovit, konflikt eviduje a oznámí jej řidiči a majiteli k vyřešení. Lokální událost se nesmaže bez dohledatelného výsledku.
 * *E4 - Selhání serveru (kroky 4 až 7):* Lokální požadavek zůstane označen jako nepotvrzený a aplikace zopakuje synchronizaci později; před potvrzením nesmí hlásit centrální úspěch.
 
+* *E5 - STK nevyhovuje při zahájení (krok 4, případně 5):* Telefon neumožní zahájení a zobrazí důvod, nevytvoří událost zahájení a sám jízdu nezruší. Server novou nevyhovující událost také odmítne. Při opožděné synchronizaci se STK hodnotí vůči času úkonu a plánovanému návratu, nikoliv pouze vůči dni synchronizace. Chybějící podklady a postup jejich doplnění řeší O-13.
+
 === Výsledné podmínky
 
 * *Úspěch online:* Platná událost je zapsána v centrálním systému jednou, je dohledatelný stav a auditní historie.
 * *Úspěch offline (lokální):* Událost je bezpečně uložena v telefonu jako `Čeká na synchronizaci`; po synchronizaci je potvrzena centrálně.
 * *Neúspěch:* Nepřípustná změna není provedena; konflikt je identifikován a událost není ztracena bez informace o jejím osudu.
+
+Záznam dokončení ani jiných událostí nezískává novou podmínku STK. Offline telefon zná jen poslední načtené údaje; pozdější serverové změny se prověří po obnovení spojení.
 
 === Doplňující pravidla
 
@@ -268,6 +286,39 @@ image::../../out/diagrams/activity/activity-uc-07/activity-uc-07.svg[Activity di
 
 === Activity diagram UC-08
 
-Zdroj: link:../../diagrams/activity/activity-uc-08.puml[activity-uc-08.puml].
+Zdroj: link:../../diagrams/activity/activity-uc-08-v2.puml[activity-uc-08-v2.puml].
 
-image::../../out/diagrams/activity/activity-uc-08/activity-uc-08.svg[Activity diagram UC-08,align="center"]
+image::../../out/diagrams/activity/activity-uc-08-v2.svg[Activity diagram UC-08,align="center"]
+
+== UC-17 - Ověřit platnost STK po celou dobu jízdy
+
+* *Charakter:* Sdílené kontrolní chování systému, bez nové lidské role.
+* *Vstup:* Vozidlo, jeho STK a interval celé jízdy včetně návratu.
+* *Použití:* Include v UC-01 a UC-02, příslušná větev zahájení UC-08.
+* *Postup:* Získat datum STK, porovnat s celou požadovanou dobou a předat výsledek.
+* *Výstup:* Vyhovuje / nevyhovuje, případně nelze ověřit kvůli chybějícím údajům.
+* *Reakce volajícího:* UC-01 vyřadí vozidlo, UC-02 varuje a umožňuje uložení, UC-08 zahájení blokuje.
+* *Zdroje:* FP-40, FP-41 a FP-42.
+
+== UC-18 - Upozornit na konec platnosti STK
+
+* *Příjemce hodnoty:* Určený příjemce upozornění STK. Konkrétní role a adresa jsou parametry O-13.
+* *Podpůrný aktér:* E-mailová služba.
+* *Spouštěč:* Pravidelné automatické vyhodnocení.
+* *Předpodmínky:* Určen příjemce, předstih a pravidlo opakování. Jejich konkrétní hodnoty nejsou tímto scénářem stanoveny.
+* *Požadavek:* FP-43.
+
+. Systém načte parametry a vyhledá vozidla s blížícím se koncem STK.
+. Pro každé vozidlo vyhodnotí čas upozornění a předchozí odeslání.
+. Předčasný nebo duplicitní e-mail neodešle.
+. Jinak připraví zprávu s vozidlem a datem STK a založí UpozorněníSTK.
+. Předá zprávu e-mailové službě.
+. Při potvrzení zaznamená stav a čas odeslání. Při chybě zaznamená neúspěšný výsledek.
+. Dokončí vyhodnocení bez změny plánu nebo přiřazení.
+
+* *Chybová větev od kroku 5:* Chyba služby se eviduje, neoznačí se jako odeslaný e-mail. Pravidla opakování zůstávají v O-13.
+* *Výsledek:* Odeslání je dohledatelné. Nedokazuje přečtení e-mailu.
+* *Kritéria:* AK-FP-43, CR-AK-07 a CR-AK-08.
+* *Diagramy:* link:../../diagrams/activity/activity-uc-18.puml[activity UC-18].
+
+image::../../out/diagrams/activity/activity-uc-18.svg[Activity diagram UC-18,align="center"]

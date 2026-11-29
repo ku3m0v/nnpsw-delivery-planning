@@ -1,64 +1,76 @@
-= Sekvenční diagramy – Plánování a realizace dodávek
+= Sekvenční diagramy - Plánování a realizace dodávek
 :lang: cs
 :toc:
 :toc-title: Obsah
 :toclevels: 2
 :sectnums:
-:revnumber: 1.0
-:revdate: 2026-11-19
+:revnumber: 2.0
+:revdate: 2026-11-29
 
-== Účel a východiska
+== Účel a návaznosti
 
-Diagramy zachycují tři konkrétní průběhy již popsaných případů užití. Jde o *analytický pohled* podle cvičení 9: sledujeme pořadí zpráv, předávané informace a odpovědnosti účastníků, nikoliv technickou architekturu (kontrolery, databázové tabulky či síťové protokoly). Názvy existujících doménových objektů vycházejí z link:domenovy-model-trid.adoc[doménového modelu tříd].
+Diagramy ukazují konkrétní průchody link:specifikace-pripadu-uziti.adoc[případů užití], předávané informace, pořadí a odpovědnosti.
+Účastníci vycházejí z link:domenovy-model-trid.adoc[doménového modelu].
+Koordinace označuje analytickou odpovědnost, nikoliv předepsanou technickou architekturu.
 
-[cols="1,3,3,3",options="header"]
+[cols="1,4,5,3",options="header"]
 |===
-|Diagram |Scénář a vstup |Očekávaný výsledek |Vazba na požadavky
-
-|SEQ-01
-|UC-01 / H1. Ve 02:00 začíná automatické plánování nad dostupnými objednávkami.
-|Po ověření údajů, kapacity, termínů a řidičů vzniknou přípustné dodávky, jízdy a rezervace.
-|FP-03 až FP-08, FP-30, FP-31, FP-33 až FP-36
-
-|SEQ-02
-|UC-02 / H1 a E2. Majitel mění termín dosud nezahájené jízdy.
-|Při časové kolizi je změna odmítnuta a původní plán zůstane platný; bez kolize lze změnu uložit.
-|FP-06, FP-07, FP-08, FP-32, FP-35, FP-36
-
-|SEQ-03
-|UC-08 / A1, s relevantní odchylkou E3. Řidič offline zaznamená dokončení přidělené jízdy.
-|Záznam čeká lokálně na synchronizaci; server jej přijme právě jednou, nebo vrátí dohledatelný konflikt.
-|FP-16, FP-20, FP-21, FP-37; NFP-04
+|Diagram |Průchod |Očekávaný výsledek |Požadavky
+|SEQ-01 v2 |UC-01: automatické plánování a výběr vozidla. |Přiřazení vznikne po kapacitních a časových kontrolách a ověření STK pro celou dobu včetně návratu. Bez přípustné varianty zůstane náklad nenaplánovaný. |FP-03 až FP-08, FP-30, FP-31, FP-33 až FP-36, FP-40
+|SEQ-02 v2 |UC-02: ruční změna majitelem. |Varování STK dovoluje uložení, pokud ostatní podmínky vyhovují. Kolize, kapacita nebo nepřípustná verze uložení nadále blokují. |FP-06 až FP-08, FP-32, FP-35, FP-36, FP-41
+|SEQ-03 |UC-08: offline dokončení a synchronizace. |Přípustná událost se přijme jednou nebo vznikne dohledatelný konflikt. Nový zákaz zahájení se na dokončení nevztahuje. |FP-16, FP-20, FP-21, FP-37; NFP-04
+|SEQ-04 |UC-08: zahájení online nebo offline. |Telefon kontroluje STK před vznikem události. Server ověří novou událost a přechod, opakovaně přijaté ID nezapisuje. |FP-13, FP-20, FP-21, FP-42
 |===
 
-== SEQ-01 – Automatické plánování dodávek
+== SEQ-01 - Automatické plánování dodávek
 
-Zdroj: link:../../diagrams/sequence/sequence-uc-01.puml[sequence-uc-01.puml].
+Zdroj: link:../../diagrams/sequence/sequence-uc-01-v2.puml[sequence-uc-01-v2.puml].
 
-image::../../out/diagrams/sequence/sequence-uc-01/sequence-uc-01.svg[SEQ-01 – Automatické plánování dodávek,align="center"]
+image::../../out/diagrams/sequence/sequence-uc-01-v2.svg[SEQ-01 - Automatické plánování dodávek,align="center"]
 
-Sekvence zachycuje hlavní úspěšný průběh. Před vytvořením nových objektů se ověřují přepravní a časová omezení. Fragment *loop* odpovídá opakování nad zpracovávanými objednávkami nebo jejich částmi. Nepřípustné objednávky a chybu API popisují jiné průběhy UC-01; nejsou zde uměle doplněny jako další scénáře.
+Pro každou navrhovanou novou jízdu systém určí náklad, interval rezervace a celou plánovanou dobu včetně návratu.
+Kandidátní vozidla poskytují kapacitu, rezervace a platnost STK. Nevyhovující kandidát se vyřadí.
+Objekty Dodávka, Jízda a RezervaceVozidla vzniknou až po úspěšných kontrolách, včetně opětovného ověření podmínek při uložení.
+Jízda může spojit kompatibilní části více objednávek; neplatí pravidlo jedné nové jízdy pro každý zdrojový záznam.
+Chyby API a neúplné údaje řeší další průchody UC-01.
 
-== SEQ-02 – Ruční změna termínu a kolize
+== SEQ-02 - Ruční změna plánu a varování STK
 
-Zdroj: link:../../diagrams/sequence/sequence-uc-02.puml[sequence-uc-02.puml].
+Zdroj: link:../../diagrams/sequence/sequence-uc-02-v2.puml[sequence-uc-02-v2.puml].
 
-image::../../out/diagrams/sequence/sequence-uc-02/sequence-uc-02.svg[SEQ-02 – Ruční změna termínu a kolize,align="center"]
+image::../../out/diagrams/sequence/sequence-uc-02-v2.svg[SEQ-02 - Ruční změna plánu,align="center"]
 
-Zaměřujeme se na změnu termínu při zachování vozidla. Fragment *alt* odděluje odmítnutí při kolizi od přípustného uložení. Jízda i její původní rezervace existují před začátkem sekvence; v chybové větvi se nemění ani nevytváří nový platný záznam. Jiné chyby z UC-02, zejména souběžná změna verze, zůstávají v textové specifikaci.
+Jízda a její rezervace existují před zahájením průchodu.
+Systém ověří majitele, stav a verzi, kapacitu i dostupnost. Potom posoudí STK pro výsledný interval celé jízdy.
+Při nevyhovující STK zobrazí varování, ale umožní pokračovat k uložení podle D-CR01-01.
+Při uložení se znovu prověří souběh, kapacita a kolize. Varování STK neobchází ostatní podmínky a nepovoluje následné zahájení řidičem.
 
-== SEQ-03 – Offline dokončení jízdy
+== SEQ-03 - Offline dokončení jízdy
 
 Zdroj: link:../../diagrams/sequence/sequence-uc-08.puml[sequence-uc-08.puml].
 
-image::../../out/diagrams/sequence/sequence-uc-08/sequence-uc-08.svg[SEQ-03 – Offline dokončení jízdy,align="center"]
+image::../../out/diagrams/sequence/sequence-uc-08/sequence-uc-08.svg[SEQ-03 - Offline dokončení jízdy,align="center"]
 
-Mobilní aplikace nejprve potvrdí pouze *lokální uložení*. Po obnovení spojení odešle událost asynchronně se stejným ID. Fragment *alt* rozlišuje opakovaně přijaté ID, novou přípustnou událost a nepřípustný přechod (např. po zrušení jízdy). Objekt +UdálostJízdy+ vzniká až po úspěšném ověření nové události.
+Telefon potvrdí pouze lokální uložení a po obnovení spojení událost odešle se stejným ID.
+Server rozliší již přijaté ID, novou přípustnou událost a nepřípustný přechod.
+UdálostJízdy vzniká až po úspěšném ověření nové události.
+Diagram zůstává beze změny: CR-01 zavádí novou podmínku pro zahájení, nikoliv pro záznam dokončení.
 
-== Zjištění a návazné ověření
+== SEQ-04 - Zahájení jízdy s kontrolou STK
 
-* *N-01 – Názvosloví stavů:* Slovník pojmů uvádí příjezd a předání také mezi stavy jízdy, kdežto doménový model je chápe jako události +UdálostJízdy+. Pro sekvence používáme doménový model; slovník je vhodné při konsolidaci upravit.
-* *O-05/O-06 – Stavový model a synchronizace:* Podrobná matice povolených přechodů a řešení konfliktů offline událostí zůstávají k dopracování. SEQ-03 nevytváří nové obchodní pravidlo a neobnovuje zrušenou jízdu.
-* *O-12 – Plánování:* Výběr řidiče a konkrétní algoritmus rozdělení objednávek nejsou technicky předepsány. SEQ-01 zachycuje požadovanou odpovědnost bez zavedení další implementační třídy.
+Zdroj: link:../../diagrams/sequence/sequence-uc-08-start.puml[sequence-uc-08-start.puml].
 
-Při týmové kontrole je potřeba porovnat zprávy s aktuálními scénáři, ověřit tyto otevřené body a případné opravy promítnout zpět do související dokumentace.
+image::../../out/diagrams/sequence/sequence-uc-08-start.svg[SEQ-04 - Zahájení jízdy s kontrolou STK,align="center"]
+
+Online telefon získá aktuální přiřazení, STK a plánovaný návrat; offline používá podklady dříve načtené v UC-07.
+Nevyhovující zahájení zablokuje ještě před vznikem události. Odmítnout až následnou synchronizaci by nestačilo.
+Přípustný úkon dostane jedinečné ID a čas. Při příjmu server ověří přiřazení, stav, duplicity a STK pro čas úkonu až do návratu.
+Pouhý pozdější konec STK po platném úkonu nezpůsobí jeho odmítnutí jen kvůli dni synchronizace.
+Offline aktuálnost a konflikty se řídí R-09 a pravidly UC-08.
+
+== Rozsah souboru
+
+Proces automatického e-mailového upozornění zachycuje link:../../diagrams/activity/activity-uc-18.puml[activity UC-18].
+Samostatná další sekvence pro tentýž proces se nevede.
+
+Vazby, rozhodnutí a kontrolní průchody: link:cr01-impact-analysis.adoc[CR-01].

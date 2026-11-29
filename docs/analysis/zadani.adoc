@@ -79,7 +79,15 @@ Nahlášené požadavky budou předávány pracovníkům společnosti, která Sy
 
 == Evidence STK a stavu vozidla
 
-Systém bude u vozidel sledovat termín platnosti STK.
+Systém eviduje termín platnosti STK a podle přijaté změny CR-01 jej porovnává s celou plánovanou dobou jízdy včetně návratu.
+
+* Automatické plánování vozidlo s nevyhovující STK nevybere.
+* Při ruční změně plánu systém majitele varuje. Majitel může změnu uložit, pokud ostatní podmínky vyhovují.
+* Mobilní aplikace při nevyhovující STK zablokuje zahájení jízdy, také offline podle dříve načtených podkladů.
+* Systém automaticky odešle e-mail o blížícím se konci STK určenému příjemci.
+
+Interval rezervace od nakládky do vykládky se nemění.
+Podrobnosti a rozhodnutí D-CR01-01 uvádí link:cr01-impact-analysis.adoc[změna CR-01] a link:katalog-pozadavku-v0.2.adoc[katalog požadavků].
 
 Další servisní úkony ani údržba vozidel nejsou součástí rozsahu Systému.
 

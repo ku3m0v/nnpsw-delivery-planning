@@ -1,0 +1,50 @@
+@startuml
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+title SEQ-01 - Automatické plánování dodávek\nUC-01 - kontrola STK při výběru vozidla
+skinparam shadowing false
+hide footbox
+participant "Časová událost\n02:00" as Cas
+participant "Koordinace\nplánování" as K
+participant "Interní systém\n(API)" as IS
+participant "v : Vozidlo" as V
+Cas -> K: zahájitNočníPlánování()
+activate K
+K -> IS: získatObjednávky()
+IS --> K: objednávky, termíny a parametry nákladu
+K -> K: ověřit úplnost a duplicity;\nzachovat existující platný plán
+loop pro každou navrhovanou novou jízdu z objednávek / částí
+  K -> K: sestavit kompatibilní náklad a určit\ninterval rezervace od nakládky do vykládky
+  group Kontrola STK po celou dobu jízdy
+    K -> K: určit plánované zahájení a návrat
+    loop pro kandidátní vozidla do nalezení vyhovujícího
+      K -> V: získatKapacituRezervaceAPlatnostSTK()
+      V --> K: kapacita, rezervace, platnostSTK
+      K -> K: ověřit kapacitu, dostupnost\n a STK po celou dobu jízdy
+      alt STK nepokrývá celou jízdu
+        K -> K: vyřadit vozidlo a pokračovat dalším kandidátem
+      else všechny podmínky vyhovují
+        K -> K: vybrat vozidlo a řidiče bez překryvu jízd
+      end
+    end
+  end
+  alt existuje vyhovující vozidlo a řidič
+    K -> K: při uložení znovu ověřit aktuální podmínky;\npři konfliktu neuložit nepřípustnou variantu
+    alt aktuální podmínky při uložení vyhovují
+    create participant "d : Dodávka" as D
+    K -->> D: «create»(termín, objednávky)
+    create participant "j : Jízda" as J
+    K -->> J: «create»(vozidlo, řidič, části,\nplánovanéZahájení, plánovanýNávrat)
+    create participant "r : RezervaceVozidla" as R
+    K -->> R: «create»(vozidlo, odNakládky, doVykládky)
+    else při uložení vznikla nepřípustná změna
+      K -> K: neuložit přiřazení; přehodnotit variantu\nnebo evidovat nevyřešenou objednávku
+    end
+  else žádné vyhovující přiřazení
+    K -> K: ponechat objednávky / části nenaplánované;\nzapsat důvod včetně nevyhovující STK
+  end
+end
+K --> Cas: výsledek běhu, plán a nevyřešené objednávky
+deactivate K
+@enduml

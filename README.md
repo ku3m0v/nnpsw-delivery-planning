@@ -184,7 +184,7 @@ Obsahuje vygenerované výstupy PlantUML.
 Například:
 
 ```text
-out/examples/example-use-case/example-use-case.svg
+out/examples/example-use-case.svg
 ```
 
 Tento SVG soubor vznikl exportem z:
@@ -223,7 +223,7 @@ examples/example-use-case.puml
 vznikne:
 
 ```text
-out/examples/example-use-case/example-use-case.svg
+out/examples/example-use-case.svg
 ```
 
 Po změně `.puml` souboru je potřeba SVG znovu exportovat, aby dokumentace zobrazovala aktuální verzi diagramu.
@@ -233,7 +233,7 @@ Po změně `.puml` souboru je potřeba SVG znovu exportovat, aby dokumentace zob
 SVG diagram lze vložit do AsciiDoc dokumentu pomocí:
 
 ```adoc
-image::../out/examples/example-use-case/example-use-case.svg[Use Case diagram,align="center"]
+image::../out/examples/example-use-case.svg[Use Case diagram,align="center"]
 ```
 
 Po otevření dokumentu pomocí **AsciiDoc Preview** se diagram zobrazí přímo v dokumentaci.
@@ -267,16 +267,40 @@ Vygenerované SVG soubory slouží především pro grafické zobrazení diagram
 
 Před zahájením práce je vhodné načíst aktuální změny z repozitáře a po dokončení ucelené části práce vytvořit commit s výstižným popisem změny.
 
-## Doménový model tříd
+## Aktuální analytická dokumentace
 
-Analytický model plánování a realizace dodávek je dostupný v [dokumentaci doménového modelu](docs/analysis/domenovy-model-trid.adoc). Diagram má [zdroj v PlantUML](diagrams/class/domain-class-model.puml) a [grafické zobrazení SVG](out/diagrams/class/domain-class-model/domain-class-model.svg).
+- [Zadání a přijatá změna STK](docs/analysis/zadani.adoc)
+- [Katalog požadavků v0.2](docs/analysis/katalog-pozadavku-v0.2.adoc)
+- [Slovník pojmů v0.2](docs/analysis/slovnik-pojmu-v0.2.adoc)
+- [Use Case model](docs/analysis/use-case-model.adoc)
+- [Specifikace UC a activity diagramy](docs/analysis/specifikace-pripadu-uziti.adoc)
+- [Doménový model tříd](docs/analysis/domenovy-model-trid.adoc)
+- [Sekvenční diagramy](docs/analysis/sekvencni-diagramy.adoc)
+- [CR-01: rozhodnutí, dopady a akceptační průchody](docs/analysis/cr01-impact-analysis.adoc)
 
-## Sekvenční diagramy (cvičení 9)
+## Aktuální diagramy
 
-Tři sekvenční diagramy jsou popsány v [dokumentaci sekvenčních diagramů](docs/analysis/sekvencni-diagramy.adoc):
+Přípona -v2 označuje aktuální revizi diagramu změněného po CR-01. Původní zdroje a exporty zůstávají jako předchozí revize. Dva nové průchody mají samostatné názvy. Aktivní dokumentace odkazuje na aktuální soubory.
 
-- [SEQ-01 – Automatické plánování dodávek](diagrams/sequence/sequence-uc-01.puml) ([SVG](out/diagrams/sequence/sequence-uc-01/sequence-uc-01.svg)),
-- [SEQ-02 – Ruční změna termínu a kolize](diagrams/sequence/sequence-uc-02.puml) ([SVG](out/diagrams/sequence/sequence-uc-02/sequence-uc-02.svg)),
-- [SEQ-03 – Offline dokončení jízdy](diagrams/sequence/sequence-uc-08.puml) ([SVG](out/diagrams/sequence/sequence-uc-08/sequence-uc-08.svg)).
+| Diagram | Zdroj | SVG |
+|---|---|---|
+| Hlavní UC model | [main-use-case-v2.puml](diagrams/use-case/main-use-case-v2.puml) | [SVG](out/diagrams/use-case/main-use-case-v2.svg) |
+| Detail plánování | [planning-use-case-v2.puml](diagrams/use-case/planning-use-case-v2.puml) | [SVG](out/diagrams/use-case/planning-use-case-v2.svg) |
+| Automatické plánování | [activity-uc-01-v2.puml](diagrams/activity/activity-uc-01-v2.puml) | [SVG](out/diagrams/activity/activity-uc-01-v2.svg) |
+| Ruční změna plánu | [activity-uc-02-v2.puml](diagrams/activity/activity-uc-02-v2.puml) | [SVG](out/diagrams/activity/activity-uc-02-v2.svg) |
+| Záznam události jízdy | [activity-uc-08-v2.puml](diagrams/activity/activity-uc-08-v2.puml) | [SVG](out/diagrams/activity/activity-uc-08-v2.svg) |
+| Doménový model | [domain-class-model-v2.puml](diagrams/class/domain-class-model-v2.puml) | [SVG](out/diagrams/class/domain-class-model-v2.svg) |
+| SEQ-01: plánování | [sequence-uc-01-v2.puml](diagrams/sequence/sequence-uc-01-v2.puml) | [SVG](out/diagrams/sequence/sequence-uc-01-v2.svg) |
+| SEQ-02: ruční změna | [sequence-uc-02-v2.puml](diagrams/sequence/sequence-uc-02-v2.puml) | [SVG](out/diagrams/sequence/sequence-uc-02-v2.svg) |
+| E-mailové upozornění | [activity-uc-18.puml](diagrams/activity/activity-uc-18.puml) | [SVG](out/diagrams/activity/activity-uc-18.svg) |
+| SEQ-04: zahájení jízdy | [sequence-uc-08-start.puml](diagrams/sequence/sequence-uc-08-start.puml) | [SVG](out/diagrams/sequence/sequence-uc-08-start.svg) |
 
-Diagramy navazují na již zpracované případy užití, jejich scénáře, activity diagramy a doménový model. Zdrojem pro další úpravy zůstávají soubory PlantUML.
+Generalizace interních rolí, activity UC-07 a SEQ-03 s offline dokončením zůstávají aktuální beze změny. UC-07 získává rozšířený datový obsah ve specifikaci, jeho tok se nemění.
+
+Exportní nastavení projektu ve .vscode/settings.json používá SVG a nevytváří pro každý diagram další složku. Výstupy jsou přímo v out/diagrams podle druhu diagramu.
+
+## Změna CR-01
+
+Automatický plánovač vyloučí vozidlo s nevyhovující STK. Při ruční úpravě systém zobrazí majiteli varování a umožní uložit plán, pokud ostatní podmínky vyhovují. Řidič nevyhovující jízdu nesmí zahájit. Systém dále automaticky upozorňuje e-mailem na blížící se konec STK.
+
+Možnost ručního uložení je vyřešena rozhodnutím D-CR01-01. Konkrétní parametry e-mailů a postup při chybějící STK zůstávají v O-13.
