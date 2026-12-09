@@ -1,0 +1,400 @@
+= Odhad pracnosti a nákladů pomocí UCP
+:lang: cs
+:toc:
+:toc-title: Obsah
+:toclevels: 3
+:sectnums:
+:revnumber: 1.0
+:revdate: 2026-12-09
+
+== Rozsah a podklady
+
+Odhad porovnává rozsah systému plánování dodávek před CR-01 a po zapracování přijaté změny STK.
+Zahrnuje celý katalog případů užití. Rozdělení do etap zůstává v O-11.
+
+[cols="1,5",options="header"]
+|===
+|Sestava
+|Revize a podklady
+
+|Před CR-01
+|Commit `bc8e2fb2f9988d267fea63d25475fa4085b11c07`: https://github.com/ku3m0v/nnpsw-delivery-planning/blob/bc8e2fb2f9988d267fea63d25475fa4085b11c07/docs/analysis/katalog-pozadavku-v0.1.adoc[katalog v0.1], https://github.com/ku3m0v/nnpsw-delivery-planning/blob/bc8e2fb2f9988d267fea63d25475fa4085b11c07/docs/analysis/use-case-model.adoc[UC model] a https://github.com/ku3m0v/nnpsw-delivery-planning/blob/bc8e2fb2f9988d267fea63d25475fa4085b11c07/docs/analysis/specifikace-pripadu-uziti.adoc[scénáře]. UC-01 až UC-16, aktéři A-01 až A-07; FP-24 obsahuje evidenci a zobrazení STK.
+
+|Po CR-01
+|Commit `301b706c1de1fd6da2b6ecee34e62563959f90c2`: link:katalog-pozadavku-v0.2.adoc[katalog v0.2], link:use-case-model.adoc[UC model], link:specifikace-pripadu-uziti.adoc[scénáře], link:cr01-impact-analysis.adoc[CR-01 a D-CR01-01], link:domenovy-model-trid.adoc[model tříd] a link:sekvencni-diagramy.adoc[sekvence]. UC-01 až UC-18, aktéři A-01 až A-09.
+|===
+
+Revize `68f0caa` uvedená v CR-01 předchází úpravám modelů, její katalog však již obsahuje FP-40 až FP-43.
+Pro výpočet před změnou je proto použita revize `bc8e2fb`.
+UC model a původní detailní scénáře se mezi těmito dvěma revizemi neliší.
+
+Přijatá změna zahrnuje:
+
+* FP-40: automatické vyloučení vozidla, jehož STK nepokrývá celou jízdu včetně návratu.
+* FP-41 a D-CR01-01: varování při ruční změně; uložení je povoleno při splnění ostatních podmínek.
+* FP-42: blokování zahájení řidičem při nevyhovující STK, včetně offline kontroly.
+* FP-43: e-mailové upozornění na blížící se konec STK.
+
+Rezervace vozidla nadále trvá od nakládky do vykládky.
+Kontrola existujících jízd po změně data STK zůstává samostatným nedopracovaným bodem rozsahu.
+
+== Vstupní předpoklady
+
+[cols="2,2,4",options="header"]
+|===
+|Parametr
+|Hodnota
+|Stav
+
+|Produktivita
+|10–14 osobohodin/UCP
+|Předpoklad odhadu; bez kalibrace podle naměřené pracnosti.
+
+|Hodinová sazba
+|750 Kč/osobohodinu
+|Předpoklad odhadu; schválená sazba není doložena.
+
+|Technický faktor TCF
+|1
+|Stejná hodnota pro obě sestavy.
+
+|Faktor prostředí ECF
+|1
+|Stejná hodnota pro obě sestavy.
+|===
+
+* *P-01 – jednotka odhadu:* samostatně jsou oceněny cílové UC. Chování UC-03, UC-04, UC-16 a UC-17 je zahrnuto ve volajících UC. Zobrazení přehledů v UC-05/07 není samostatnou transakcí UC-01.
+* *P-02 – předběžné rozklady:* UC-05, UC-06 a UC-09 až UC-15 vycházejí z přehledu UC a katalogu požadavků. Podrobné scénáře nejsou zpracovány. U UC-10/11 se předpokládá obdobné offline zpracování jako v UC-08.
+* *P-03 – rozhraní aktérů:* GUI má váhu 3, textové/protokolové předání 2 a přímé API 1. U podpory a příjemce STK se předpokládá textové předání; u e-mailové služby API. Konkrétní integrační rozhraní nejsou určena.
+
+== Pravidlo počítání transakcí
+
+Transakce je ucelená výměna mezi aktérem a systémem v hlavním, alternativním nebo chybovém průchodu.
+Web, mobilní aplikace a centrální služby tvoří jeden systém.
+Interní zprávy, kroky algoritmu, kliky, počet objednávek a fyzické doručení se samostatně nepočítají.
+Stejné zpracování s jinou hodnotou výsledku tvoří jednu transakci.
+
+[cols="2,2,1",options="header"]
+|===
+|Složitost UC
+|Počet transakcí
+|Váha
+
+|Jednoduchý
+|1–3
+|5
+
+|Střední
+|4–7
+|10
+
+|Složitý
+|8 a více
+|15
+|===
+
+== Aktéři
+
+Každý aktér se v jedné sestavě počítá jednou bez ohledu na počet účtů a počet souvisejících UC.
+Obecná role A-06 se k jejím specializacím nepřičítá.
+
+[cols="2,4,1,1",options="header"]
+|===
+|Aktér
+|Klasifikace a zdůvodnění
+|Před CR-01
+|Po CR-01
+
+|A-01 Majitel
+|Složitý: webové GUI.
+|3
+|3
+
+|A-02 Řidič
+|Složitý: mobilní GUI.
+|3
+|3
+
+|A-03 Dělník
+|Složitý: webové GUI.
+|3
+|3
+
+|A-04 Interní systém
+|Jednoduchý: API objednávek.
+|1
+|1
+
+|A-05 Technická podpora dodavatele
+|Střední: předpokládané textové předání hlášení podle P-03. Kanál je v O-09.
+|2
+|2
+
+|A-06 Interní uživatel
+|Obecná role pokrytá specializacemi.
+|0
+|0
+
+|A-07 Pověřený uživatel evidence
+|Složitý: GUI evidence. Obsazení role zůstává v O-01.
+|3
+|3
+
+|A-08 Příjemce upozornění STK
+|Střední: příjem textové zprávy podle P-03. Konkrétní příjemce zůstává v O-13.
+|0
+|2
+
+|A-09 E-mailová služba
+|Jednoduchý: předpokládané API podle P-03.
+|0
+|1
+
+|*Součet vah aktérů (UAW)*
+|Před: 4 × 3 + 1 + 2. Po: 15 + 2 + 1.
+|*15*
+|*18*
+|===
+
+Automatický plánovač, telefon, centrální server a časovač jsou součásti systému.
+
+== Případy užití
+
+S označuje jednoduchý UC, M střední a C složitý.
+U předběžných rozkladů platí P-02.
+
+[cols="2,5,4,2",options="header"]
+|===
+|UC
+|Transakce před CR-01
+|Transakce po CR-01
+|Kategorie a váha před / po
+
+|UC-01 Naplánovat dodávky objednávek
+|*5:* výsledek řádného běhu; oznámení chyby API (E1); požadavek doplnění neúplných dat (E2); výsledek bez přípustného vozidla (E3/A4); výsledek souběžné kolize při uložení (E4).
+|*5:* E5 rozšiřuje důvody nepřípustného vozidla. Automatické vyřazení je uvnitř systému; bez náhrady se používá stejný výstup s důvodem.
+|M / M; *10 / 10*
+
+|UC-02 Upravit plán dodávek
+|*6:* načtení upravovaného detailu; přípustné uložení (H1, A1–A3); odmítnutí neoprávněné role (E1); kolize (E2); kapacity (E3); zastaralého či zahájeného plánu (E4).
+|*6:* varování A4 doplňuje odezvu na stejnou žádost. Uložení nevyžaduje zvláštní potvrzení varování.
+|M / M; *10 / 10*
+
+|UC-05 Zobrazení plánované dodávky
+|*2, předběžně:* oprávněný přehled včetně prázdného výsledku; odmítnutí nepřípustného přístupu. FP-09, FP-22, NFP-03.
+|*2:* přístup a účel přehledu beze změny.
+|S / S; *5 / 5*
+
+|UC-06 Zobrazení využití vozidel
+|*2, předběžně:* přehled využití pro zvolený termín; odmítnutí neoprávněného přístupu. Volná/obsazená jsou hodnoty téhož přehledu. FP-10, NFP-03.
+|*2:* beze změny.
+|S / S; *5 / 5*
+
+|UC-07 Zobrazit přidělené jízdy
+|*6:* vlastní aktuální seznam včetně prázdného; detail; dříve načtený seznam s upozorněním na stáří (A2, také použitelná větev E4); nedostupná data bez použitelné lokální kopie (E1/E4); odmítnuté ověření (E2); odmítnutý přístup k cizí jízdě (E3). Detail z lokálních dat má stejný druh zobrazení jako detail výše.
+|*6:* STK, začátek a návrat rozšiřují obsah dat a lokální kopie, nevzniká nová žádost řidiče.
+|M / M; *10 / 10*
+
+|UC-08 Zaznamenat stav jízdy
+|*11:* zobrazení dostupných úkonů; pět úspěšných zápisů (zahájení, příjezd, předání, dokončení, zrušení); společné odmítnutí nedovoleného přechodu (E1); odmítnutí cizího řidiče (E2); potvrzení lokálního čekajícího zápisu (A1); oznámení konfliktu synchronizace (E3); oznámení nepotvrzeného výsledku při selhání serveru (E4). Přenos telefon–server a opakování stejného ID jsou součástí stejné transakce.
+|*12:* přidává se lokální odmítnutí zahájení kvůli STK ještě před vytvořením události (E5), online i offline jako stejný druh odmítnutí. Serverová kontrola téhož úkonu není druhou uživatelskou transakcí.
+|C / C; *15 / 15*
+
+|UC-09 Potvrzení navržené změny stavu jízdy
+|*2, předběžně:* doručení návrhu řidiči; jeho potvrzení a výsledek uplatnění změny. FP-38, FP-39. Odmítnutí a vypršení návrhu zůstávají neurčené.
+|*2:* CR-01 tento proces nerozšiřuje.
+|S / S; *5 / 5*
+
+|UC-10 Hlášení nehody
+|*4, předběžně podle P-02:* přijetí hlášení centrálně; lokální potvrzení offline zápisu; odmítnutí přístupu k cizí jízdě; dohledatelný neúspěšný výsledek následného zpracování. FP-18, FP-20/21, NFP-03/04.
+|*4:* beze změny; STK neblokuje hlášení nehody.
+|M / M; *10 / 10*
+
+|UC-11 Zaznamenání poškození vozidla
+|*4, předběžně podle P-02:* přijetí záznamu centrálně; lokální potvrzení offline zápisu; odmítnutí nepřípustného přístupu; dohledatelný neúspěšný výsledek následného zpracování. FP-19 až FP-21, FP-25/26, NFP-03/04. Historie a log nejsou další zprávy aktéra.
+|*4:* beze změny.
+|M / M; *10 / 10*
+
+|UC-12 Evidence vozidla
+|*3, předběžně:* zobrazení evidence; uložení vozidla s parametry; odmítnutí neoprávněné operace. FP-01/02, NFP-03.
+|*3:* beze změny.
+|S / S; *5 / 5*
+
+|UC-13 Evidence platnosti STK
+|*3, předběžně:* zobrazení termínu; uložení termínu; odmítnutí neoprávněné operace. FP-24, NFP-03.
+|*3:* uložené datum používají kontroly a e-mail. Kontrola existujících jízd po změně data STK není součástí oceněného rozsahu.
+|S / S; *5 / 5*
+
+|UC-14 Úprava vlastního uživatelského nastavení
+|*2, předběžně:* uložení vlastní předvolby; následné načtení/uplatnění vlastní hodnoty. FP-23. Rozsah předvoleb zůstává v O-07.
+|*2:* beze změny.
+|S / S; *5 / 5*
+
+|UC-15 Hlášení problémů podpoře
+|*2, předběžně:* přijetí hlášení uživatele; předání hlášení podpoře. Web a mobil jsou dva vstupy do stejného zpracování. FP-27 až FP-29; kanál předání a chybové větve zůstávají v O-09.
+|*2:* beze změny.
+|S / S; *5 / 5*
+
+|UC-18 Upozornit na konec platnosti STK
+|Mimo výchozí rozsah, *0*.
+|*2:* předání e-mailu a potvrzený výsledek; neúspěšné předání a zaznamenání chyby. Výběr vozidel, předčasné či duplicitní upozornění a zápis evidence jsou vnitřní kroky bez dalšího kontaktu s aktérem.
+|— / S; *0 / 5*
+|===
+
+UC-08 rozlišuje jednotlivé události jízdy. Parametry téže události, více objednávek a opakované odeslání stejného ID další transakci nevytvářejí.
+
+=== Zahrnuté podpůrné UC
+
+[cols="2,4,4",options="header"]
+|===
+|UC
+|Rozsah před / po CR-01
+|Pokrytí v odhadu
+
+|UC-03 Ověřit dostupnost vozidla
+|Existuje v obou sestavách; interní kontrola intervalu a kolize.
+|V UC-01/02/06. Samostatně 0 transakcí přes hranici Systému, bez klasifikace do pásma 1–3 a *0 bodů navíc*.
+
+|UC-04 Posouzení kapacity vozidla
+|Existuje v obou sestavách; interní posouzení nákladu.
+|V UC-01/02. Samostatně 0 vnějších transakcí a *0 bodů navíc*.
+
+|UC-16 Získání údajů objednávek
+|V obou sestavách získání údajů přes API nebo chyba API; izolovaně 2 druhy výměn, jednoduchý UC s vahou 5.
+|Obě výměny jsou již uvnitř odhadové jednotky UC-01. Příspěvek podle P-01 je *0 bodů navíc*.
+
+|UC-17 Ověřit platnost STK po celou dobu jízdy
+|Před změnou není; po změně sdílená interní kontrola intervalu a data STK.
+|V UC-01/02/08. Výsledek vyhovuje/nevyhovuje je vnitřní návratová hodnota; reakce vůči aktérovi jsou v cílových UC. *0 bodů navíc*.
+|===
+
+Chování všech UC-01 až UC-18 je zahrnuto v odhadu.
+Podpůrné UC nemají další samostatný bodový příspěvek podle P-01.
+
+== Výpočet UCP
+
+`UCP = (UUCW + UAW) × TCF × ECF`
+
+[cols="3,2,2,1",options="header"]
+|===
+|Složka
+|Před CR-01
+|Po CR-01
+|Rozdíl
+
+|Jednoduché cílové UC
+|7 × 5 = 35
+|8 × 5 = 40
+|+5
+
+|Střední cílové UC
+|5 × 10 = 50
+|5 × 10 = 50
+|0
+
+|Složité cílové UC
+|1 × 15 = 15
+|1 × 15 = 15
+|0
+
+|*UUCW – součet vah UC*
+|*100*
+|*105*
+|*+5*
+
+|*UAW – součet vah aktérů*
+|*15*
+|*18*
+|*+3*
+
+|Součet před faktory (UUCP)
+|115
+|123
+|+8
+
+|TCF / ECF
+|1 / 1
+|1 / 1
+|0
+
+|*UCP*
+|*115*
+|*123*
+|*+8*
+|===
+
+Samostatně oceněných cílových UC je 13 před změnou a 14 po změně.
+Přírůstek tvoří UC-18 (+5 bodů) a A-08/09 (+3 body).
+UC-08 roste z 11 na 12 transakcí a zůstává ve stejné kategorii.
+U UC-01/02/07 se kategorie nemění.
+
+== Pracnost a náklady
+
+`Pracnost = UCP × (10 až 14 osobohodin/UCP)`
+
+`Náklady = pracnost × 750 Kč/osobohodinu`
+
+[cols="2,1,3,3",options="header"]
+|===
+|Rozsah
+|UCP
+|Pracnost
+|Náklady
+
+|Před CR-01
+|115
+|*1 150–1 610 osobohodin*
+|*862 500–1 207 500 Kč*
+
+|Po CR-01
+|123
+|*1 230–1 722 osobohodin*
+|*922 500–1 291 500 Kč*
+
+|*Rozdíl*
+|*+8*
+|*+80–112 osobohodin*
+|*+60 000–84 000 Kč*
+|===
+
+Kontrola rozdílu:
+
+* `123 − 115 = 8 UCP`
+* `8 × 10 = 80` a `8 × 14 = 112 osobohodin`
+* `80 × 750 = 60 000` a `112 × 750 = 84 000 Kč`
+* `1 230 − 1 150 = 80` a `1 722 − 1 610 = 112 osobohodin`
+* `8 / 115 × 100 ≈ 6,96 %`
+
+Obě sestavy používají stejnou produktivitu, sazbu a faktory.
+Rozdíl se počítá mezi odpovídajícími mezemi.
+
+== Citlivost a otevřené body
+
+[cols="3,5",options="header"]
+|===
+|Změna předpokladu
+|Dopad
+
+|UC-10/11 budou mít nejvýše 3 transakce
+|Váha každého klesne z 10 na 5. Celkem 105 UCP před změnou a 113 po změně; rozdíl zůstává 8 UCP.
+
+|A-09 bude mít protokolové rozhraní s vahou 2
+|115 UCP před změnou, 124 po změně. Rozdíl 9 UCP = 90–126 osobohodin = 67 500–94 500 Kč.
+
+|Změna váhy A-05 o jeden bod
+|Oba celkové odhady se změní o jeden UCP; rozdíl zůstává stejný.
+
+|Změna váhy A-08 o jeden bod
+|Odhad po CR-01 a rozdíl se změní o jeden UCP.
+|===
+
+* O-01: obsazení role A-07 a matice oprávnění.
+* O-09: kanál předání podpoře a zpracování chyb.
+* O-13: příjemce, předstih, opakování e-mailů, interval vyhodnocování a postup při chybějící STK.
+* R-09: aktuálnost STK při offline práci.
+* UC-05/06 a UC-09 až UC-15: dopracování podrobných scénářů a ověření předběžných počtů transakcí.
+
+D-CR01-01 stanoví povolené uložení ruční změny po varování; tento bod je vyřešen.
+Sazba a produktivita zůstávají předpoklady odhadu.
+Licence, provoz a ostatní výdaje nejsou vyčísleny.
+Kalendářní termín není stanoven.

@@ -277,6 +277,7 @@ Před zahájením práce je vhodné načíst aktuální změny z repozitáře a 
 - [Doménový model tříd](docs/analysis/domenovy-model-trid.adoc)
 - [Sekvenční diagramy](docs/analysis/sekvencni-diagramy.adoc)
 - [CR-01: rozhodnutí, dopady a akceptační průchody](docs/analysis/cr01-impact-analysis.adoc)
+- [Odhad pracnosti a nákladů pomocí UCP](docs/analysis/odhad-ucp.adoc)
 
 ## Aktuální diagramy
 
